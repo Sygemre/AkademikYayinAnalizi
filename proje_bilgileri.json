@@ -1,0 +1,32 @@
+{
+  "universite": "İstanbul Gedik Üniversitesi",
+  "bolum": "Bilgisayar Mühendisliği Bölümü",
+  "ders": "Veritabanı Yönetim Sistemleri",
+  "ogretim_elemani": "Dr. Öğr. Üyesi Burcu BEKTAŞ GÜNEŞ",
+  "donem": "2026-2027 Güz Dönemi",
+  "github": "https://github.com/Sygemre/AkademikYayinAnalizi",
+  "uyeler": [
+    {
+      "ad": "Emre Saygı",
+      "numara": "221041061",
+      "gorevler": [
+        "İhtiyaç analizi, kapsam ve iş kurallarının belirlenmesi",
+        "Veritabanı tasarımı: ER diyagramı, tablolar, kısıtlar, normalizasyon",
+        "Veri toplama, temizleme ve aktarım betikleri (Scripts/)",
+        "SQL sorguları, görünümler ve TumKodlar.sql"
+      ]
+    },
+    {
+      "ad": "Parsa Dehghani",
+      "numara": "241041004",
+      "gorevler": [
+        "Web uygulaması: kayıt yönetimi ekranları, arama ve filtreleme",
+        "Dashboard, grafikler, SQL sorgu paneli ve rapor ekranları",
+        "Test senaryolarının hazırlanması ve çalıştırılması",
+        "Proje raporu, README ve GitHub deposunun düzenlenmesi"
+      ]
+    }
+  ],
+  "ortak_gorevler": "Konu seçimi, veri kaynaklarının araştırılması, tasarım kararları ve son kontroller birlikte yapılmıştır.",
+  "yapay_zeka_notu": "Proje geliştirilirken, proje belgesinin 14. maddesinin izin verdiği ölçüde yapay zekâ desteğinden (Anthropic Claude) yararlanılmıştır. Tüm kodlar grup üyelerince incelenmiş, çalıştırılmış ve test edilmiştir."
+}
