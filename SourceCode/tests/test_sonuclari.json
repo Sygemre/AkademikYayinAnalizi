@@ -1,0 +1,159 @@
+{
+  "tarih": "12.12.2026 12:50",
+  "toplam": 19,
+  "basarili": 19,
+  "senaryolar": [
+    {
+      "no": 1,
+      "amac": "Dashboard göstergelerinin veritabanından dinamik geldiğini doğrulamak",
+      "islem": "Dashboard açılır; /api/dashboard yanıtındaki KPI değerleri doğrudan SQL sayımlarıyla karşılaştırılır.",
+      "beklenen": "Sayfa açılır; yayın sayısı ve toplam atıf SQL sonucuyla birebir aynıdır; 10 grafik veri kümesi dolu gelir.",
+      "gerceklesen": "KPI yayın sayısı 3048, toplam atıf 36031: SQL ile aynı. 10 grafik veri kümesi dolu.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 2,
+      "amac": "Dashboard filtrelerinin gösterge ve grafikleri değiştirdiğini doğrulamak",
+      "islem": "Filtre: 2020–2022, erişim türü 'Altın'. API yanıtı aynı koşullu SQL sayımıyla karşılaştırılır.",
+      "beklenen": "KPI yayın sayısı, filtre koşullarını sağlayan yayın sayısına eşittir; açık erişim oranı %100 olur.",
+      "gerceklesen": "Filtreli yayın sayısı 126 (SQL ile aynı), açık erişim oranı %100, grafik yılları 2020–2022.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 3,
+      "amac": "Yeni kayıt ekleme (INSERT)",
+      "islem": "Yayınlar > Yeni Yayın formu geçerli değerlerle gönderilir.",
+      "beklenen": "Yayın eklenir, ayrıntı sayfası açılır, 'Yayın eklendi' mesajı görünür; kaynak 'Manuel Giriş' olur.",
+      "gerceklesen": "Yayın #3089 eklendi; başarı mesajı gösterildi; veri kaynağı 'Manuel Giriş'.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 4,
+      "amac": "Hatalı veri girişinin engellenmesi (zorunlu alan, geçersiz tarih, negatif değer)",
+      "islem": "Yeni Yayın formu boş başlık, gelecek tarih ve -5 atıf ile gönderilir.",
+      "beklenen": "Kayıt eklenmez; her alan için anlaşılır hata mesajı gösterilir.",
+      "gerceklesen": "3 doğrulama mesajı gösterildi (zorunlu başlık, ileri tarih, negatif atıf); kayıt eklenmedi.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 5,
+      "amac": "Tekrarlanan kaydın engellenmesi (aynı DOI)",
+      "islem": "TS-03'te eklenen yayının DOI numarasıyla ikinci bir yayın eklenmeye çalışılır.",
+      "beklenen": "Veritabanı UNIQUE kısıtı ile reddeder; 'Bu DOI numarasıyla kayıtlı bir yayın zaten var' mesajı görünür.",
+      "gerceklesen": "İkinci kayıt reddedildi, hata mesajı gösterildi; bu DOI ile yalnızca 1 kayıt var.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 6,
+      "amac": "Kayıt güncelleme (UPDATE) ve güncelleme tarihinin otomatik yazılması",
+      "islem": "Yayın düzenleme formunda atıf sayısı 3'ten 25'e çıkarılır.",
+      "beklenen": "Atıf sayısı 25 olur, 'Yayın güncellendi' mesajı görünür, GuncellemeTarihi tetikleyici ile dolar.",
+      "gerceklesen": "Atıf sayısı 25 oldu; GuncellemeTarihi otomatik yazıldı (12.12.2026 12:50).",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 7,
+      "amac": "Çoka çok ilişki: yayına yazar bağlama ve aynı yazarın ikinci kez eklenememesi",
+      "islem": "Yeni bir yazar eklenir, yayına 1. sırada bağlanır; aynı yazar tekrar eklenmeye çalışılır.",
+      "beklenen": "İlk bağlama başarılı olur; ikincisi 'Bu yazar bu yayına zaten eklenmiş' mesajıyla reddedilir.",
+      "gerceklesen": "Yazar eklendi ve yayına bağlandı; ikinci ekleme reddedildi; yayında 1 yazar bağlantısı var.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 8,
+      "amac": "Bire bir ilişki ve alan denetimi: açık erişim bilgisi",
+      "islem": "Yayına 'Altın' açık erişim kaydı girilir; ardından ücret alanına -10 yazılarak tekrar gönderilir.",
+      "beklenen": "İlk kayıt saklanır (yayın başına tek kayıt); negatif ücret reddedilir ve kayıt değişmez.",
+      "gerceklesen": "Açık erişim kaydı oluşturuldu (1 kayıt, ücret 1200 USD); negatif ücret reddedildi.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 9,
+      "amac": "Arama ve çoklu ölçütle filtreleme",
+      "islem": "Yayınlar ekranında başlık araması + yıl aralığı + erişim türü birlikte uygulanır.",
+      "beklenen": "Listelenen kayıt sayısı aynı koşullu SQL sayımına eşittir; test yayını listede görünür.",
+      "gerceklesen": "Arama+yıl+erişim filtresi test yayınını buldu (1 kayıt); yıl+alan+atıf filtresi 13 kayıt (SQL ile aynı).",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 10,
+      "amac": "Boş sonuç durumunda bilgilendirme",
+      "islem": "Yayın listesinde hiçbir kayıtla eşleşmeyen bir ifade aranır; sorgu panelinde eşleşmeyen parametre verilir.",
+      "beklenen": "Hata oluşmaz; 'bulunamadı' bilgi mesajı ve kayıt sayısı 0 gösterilir.",
+      "gerceklesen": "Liste ekranı 'bulunamadı' mesajı verdi; sorgu paneli kayıt sayısını 0 gösterdi ve bilgi mesajı verdi.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 11,
+      "amac": "SQL Sorgu Paneli: parametreli sorgu çalıştırma",
+      "islem": "Sorgu 1 (dönemin en çok atıf alan yayınları) 2018–2020 ve 7 kayıt parametreleriyle çalıştırılır.",
+      "beklenen": "Sorgu kodu, sonuç tablosu ve kayıt sayısı (7) gösterilir; ilk satır aynı SQL'in sonucudur.",
+      "gerceklesen": "7 kayıt döndü; en yüksek atıf 469 sonuçta yer aldı. Katalogdaki 53 sorgunun tamamı hatasız çalıştı.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 12,
+      "amac": "Sorgu panelinde geçersiz parametrenin reddedilmesi",
+      "islem": "Sorgu 1 'Adet=abc' ve 'Adet=100000' değerleriyle çalıştırılmak istenir.",
+      "beklenen": "Sorgu çalıştırılmaz; parametre için hata mesajı gösterilir.",
+      "gerceklesen": "'abc' için 'geçerli bir sayı girin', 100000 için 'en çok 500 olabilir' mesajı verildi; sorgu çalışmadı.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 13,
+      "amac": "Kontrolsüz SQL çalıştırılmadığını doğrulamak (SQL enjeksiyonu denemesi)",
+      "islem": "Arama kutusuna ve sorgu parametresine \"'; DROP TABLE dbo.YayinKonu; --\" yazılır.",
+      "beklenen": "Girdi yalnızca aranacak metin olarak işlenir; hata oluşmaz, tablo ve kayıt sayısı değişmez.",
+      "gerceklesen": "Üç ekranda da girdi parametre olarak işlendi; YayinKonu tablosu yerinde (9141 kayıt, değişmedi).",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 14,
+      "amac": "Raporlama ekranları",
+      "islem": "Kurum Karnesi (varsayılan kurum), Dönem Karşılaştırma ve Alan Raporu açılır; kurum yayın sayısı SQL ile karşılaştırılır.",
+      "beklenen": "Üç rapor da açılır; kurum karnesindeki yayın sayısı görünümdeki (VIEW) değere eşittir.",
+      "gerceklesen": "Üç rapor açıldı; 'Sağlık Bilimleri Üniversitesi' karnesinde yayın sayısı 168 (görünümle aynı).",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 15,
+      "amac": "Filtrelenmiş listeyi ve sorgu sonucunu dışa aktarma (CSV)",
+      "islem": "Yayın listesi 2024 yılı filtresiyle ve Sorgu 12 sonucu CSV olarak indirilir.",
+      "beklenen": "CSV dosyası iner; satır sayısı ekrandaki kayıt sayısıyla aynıdır.",
+      "gerceklesen": "Yayın listesi CSV olarak indi (407 kayıt); sorgu sonucu CSV olarak indi.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 16,
+      "amac": "İlişkili kayıt bütünlüğü: yayını olan yazarın silinememesi",
+      "islem": "TS-07'de yayına bağlanan yazar, Yazarlar ekranından silinmeye çalışılır.",
+      "beklenen": "Silme reddedilir; 'Bu yazarın kayıtlı yayınları olduğu için silinemez' mesajı görünür.",
+      "gerceklesen": "Silme yabancı anahtar kısıtıyla reddedildi, mesaj gösterildi; yazar kaydı duruyor.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 17,
+      "amac": "Kayıt silme (DELETE) ve bağlı kayıtların basamaklı silinmesi",
+      "islem": "Test yayını silinir; ardından artık yayını kalmayan test yazarı silinir.",
+      "beklenen": "Yayın ve ona bağlı yazar/açık erişim kayıtları silinir; yazar da silinebilir; başarı mesajları görünür.",
+      "gerceklesen": "Yayın ve bağlı kayıtları silindi (kalan 0); ardından yazar da silindi.",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 18,
+      "amac": "İş kurallarının canlı denemesi ve denemelerin geri alınması",
+      "islem": "İş Kuralları ekranındaki bütün 'Canlı Dene' denemeleri çalıştırılır.",
+      "beklenen": "Her deneme kuralın çalıştığını doğrular; denemeler geri alındığı için kayıt sayıları değişmez.",
+      "gerceklesen": "16 canlı denemenin 16 tanesi kuralı doğruladı; kayıt sayıları değişmedi (ROLLBACK).",
+      "durum": "Başarılı"
+    },
+    {
+      "no": 19,
+      "amac": "Hata durumlarında anlaşılır yanıt (olmayan kayıt, güvenlik anahtarı eksik istek)",
+      "islem": "Var olmayan bir yayın açılır; güvenlik anahtarı olmadan silme isteği gönderilir.",
+      "beklenen": "Olmayan kayıt için 404 sayfası, anahtarsız POST için 400 döner; hiçbir kayıt silinmez.",
+      "gerceklesen": "Olmayan kayıt 404 hata sayfası verdi; anahtarsız silme isteği 400 ile reddedildi, kayıt silinmedi.",
+      "durum": "Başarılı"
+    }
+  ]
+}
