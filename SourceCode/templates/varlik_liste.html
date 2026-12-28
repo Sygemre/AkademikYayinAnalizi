@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}{{ v.baslik }}{% endblock %}
+{% block baslik %}{{ v.baslik }}{% endblock %}
+{% block altbaslik %}{{ v.tekil }} kayıtlarını arayın, filtreleyin, ekleyin, güncelleyin ve silin.{% endblock %}
+{% block eylemler %}
+<a class="btn btn-primary" href="{{ url_for('varlik.yeni', varlik=v.anahtar) }}"><i class="bi bi-plus-lg"></i> Yeni {{ v.tekil }}</a>
+<a class="btn btn-outline-secondary" href="{{ url_for('varlik.disa_aktar', varlik=v.anahtar, **request.args.to_dict()) }}"><i class="bi bi-download"></i> CSV indir</a>
+{% endblock %}
+
+{% block icerik %}
+<form class="kart filtre-paneli" method="get" action="{{ url_for('varlik.liste', varlik=v.anahtar) }}" autocomplete="off">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-lg-3">
+      <label class="form-label" for="q">Ara</label>
+      <input class="form-control" type="search" id="q" name="q" value="{{ etkin.get('q', '') }}" placeholder="{{ v.tekil }} ara…">
+    </div>
+    {% for f in v.filtreler %}
+    <div class="col-6 col-lg-2">
+      <label class="form-label" for="flt-{{ f.ad }}">{{ f.etiket }}</label>
+      {% if f.tip in ('secim', 'kosul') %}
+      <select class="form-select" id="flt-{{ f.ad }}" name="{{ f.ad }}">
+        <option value="">Tümü</option>
+        {% for deger, metin in f.secenekler %}<option value="{{ deger }}" {{ 'selected' if etkin.get(f.ad)|string == deger|string }}>{{ metin }}</option>{% endfor %}
+      </select>
+      {% else %}
+      <input class="form-control" type="{{ 'number' if f.tip == 'sayi' else 'text' }}" id="flt-{{ f.ad }}" name="{{ f.ad }}"
+             value="{{ etkin.get(f.ad, '') }}" {% if f.tip == 'sayi' %}min="0"{% endif %}>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <div class="col-12 col-lg-auto d-flex gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Filtrele</button>
+      {% if etkin %}<a class="btn btn-outline-secondary" href="{{ url_for('varlik.liste', varlik=v.anahtar) }}">Temizle</a>{% endif %}
+    </div>
+  </div>
+  {% if sira != v.varsayilan_sira[0] or yon != v.varsayilan_sira[1] %}
+  <input type="hidden" name="sira" value="{{ sira }}"><input type="hidden" name="yon" value="{{ yon }}">
+  {% endif %}
+</form>
+
+<div class="kart">
+  {% if satirlar %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          {% for kolon, baslik, bicim in v.kolonlar %}
+          {{ m.sira_basligi(kolon, baslik, sira, yon, bicim in ('sayi', 'ondalik')) }}
+          {% endfor %}
+          <th scope="col" class="yazdirma-gizle"><span class="visually-hidden">İşlemler</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for satir in satirlar %}
+        <tr>
+          {% for kolon, baslik, bicim in v.kolonlar %}
+          {% set d = satir[kolon] %}
+          {% if kolon == v.ad_kolonu %}
+          <td class="baslik-hucre"><a href="{{ url_for('varlik.detay', varlik=v.anahtar, kimlik=satir[v.pk]) }}">{{ d }}</a></td>
+          {% elif bicim == 'sayi' %}<td class="sayi">{{ d|sayi }}</td>
+          {% elif bicim == 'ondalik' %}<td class="sayi">{{ d|sayi(2) if d is not none else '–' }}</td>
+          {% elif bicim == 'kod' %}<td>{% if d %}<code>{{ d }}</code>{% else %}–{% endif %}</td>
+          {% else %}<td>{{ d if d is not none else '–' }}</td>
+          {% endif %}
+          {% endfor %}
+          <td class="text-end text-nowrap yazdirma-gizle">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('varlik.duzenle', varlik=v.anahtar, kimlik=satir[v.pk]) }}" title="Düzenle" aria-label="Düzenle"><i class="bi bi-pencil"></i></a>
+            <form class="d-inline" method="post" action="{{ url_for('varlik.sil', varlik=v.anahtar, kimlik=satir[v.pk]) }}"
+                  data-onay="“{{ satir[v.ad_kolonu] }}” kaydı silinsin mi? Bu işlem geri alınamaz.">
+              {{ m.csrf() }}
+              <button class="btn btn-sm btn-outline-danger" type="submit" title="Sil" aria-label="Sil"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ m.sayfalama(s) }}
+  {% else %}
+  {{ m.bos_durum('Bu ölçütlere uyan kayıt bulunamadı.', 'bi-search') }}
+  {% endif %}
+</div>
+{% endblock %}

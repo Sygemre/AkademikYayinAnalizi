@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}Kurum Karnesi{% endblock %}
+{% block ekmek %}<div class="ekmek"><a href="{{ url_for('rapor.index') }}">Raporlar</a> / Kurum Karnesi</div>{% endblock %}
+{% block baslik %}Kurum Karnesi{% if kurum %}: {{ kurum.KurumAdi }}{% endif %}{% endblock %}
+{% block altbaslik %}{% if kurum %}{{ kurum.KurumTuru }}{% if kurum.Sehir %} · {{ kurum.Sehir }}{% endif %}{% if kurum.UlkeAdi %}, {{ kurum.UlkeAdi }}{% endif %} · {{ bas }}–{{ bit }} dönemi{% endif %}{% endblock %}
+{% block eylemler %}<button class="btn btn-outline-secondary" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Yazdır</button>{% endblock %}
+
+{% block icerik %}
+<form class="kart filtre-paneli yazdirma-gizle mb-3" method="get" autocomplete="off">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-6">
+      <label class="form-label" for="kurum-ara">Kurum</label>
+      <div class="ara" data-tur="kurum">
+        <input type="hidden" class="ara-deger" name="kurum_id" value="{{ kurum.KurumID if kurum else '' }}">
+        <input type="text" class="form-control ara-metin" id="kurum-ara" value="{{ kurum.KurumAdi if kurum else '' }}" placeholder="Kurum adı yazın ve listeden seçin…">
+        <div class="ara-liste list-group"></div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="bas">Başlangıç yılı</label>
+      <input class="form-control" type="number" id="bas" name="bas" value="{{ bas }}" min="1900" max="2100"></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="bit">Bitiş yılı</label>
+      <input class="form-control" type="number" id="bit" name="bit" value="{{ bit }}" min="1900" max="2100"></div>
+    <div class="col-lg-2 d-grid"><button class="btn btn-primary" type="submit">Raporu Getir</button></div>
+  </div>
+</form>
+
+{% if not kurum %}
+<div class="kart">{{ m.bos_durum('Kurum bulunamadı. Yukarıdan bir kurum seçin.', 'bi-building') }}</div>
+{% elif not veri.ozet.YayinSayisi %}
+<div class="kart">{{ m.bos_durum('Bu kurumun seçilen dönemde kayıtlı yayını yok. Yıl aralığını genişletmeyi deneyin.', 'bi-inbox') }}</div>
+{% else %}
+{% set o = veri.ozet %}
+<div class="kpi-izgara mb-3">
+  <div class="kpi"><div class="etiket">Yayın sayısı</div><div class="deger">{{ o.YayinSayisi|sayi }}</div></div>
+  <div class="kpi"><div class="etiket">Toplam atıf</div><div class="deger">{{ o.ToplamAtif|sayi }}</div></div>
+  <div class="kpi"><div class="etiket">Yayın başına atıf</div><div class="deger">{{ o.OrtalamaAtif|sayi(2) }}</div></div>
+  <div class="kpi"><div class="etiket">h-indeksi</div><div class="deger">{{ o.HIndeksi }}</div><div class="not">en az h atıf alan h yayın</div></div>
+  <div class="kpi"><div class="etiket">En çok atıf alan yayın</div><div class="deger">{{ o.EnYuksekAtif|sayi }}</div><div class="not">atıf</div></div>
+  <div class="kpi"><div class="etiket">Açık erişim oranı</div><div class="deger">%{{ o.AcikErisimOrani|sayi(1) }}</div></div>
+  <div class="kpi"><div class="etiket">Uluslararası iş birliği</div><div class="deger">%{{ o.UluslararasiOran|sayi(1) }}</div><div class="not">yurt dışı ortaklı yayın payı</div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    {% call m.grafik_karti('Yıllara göre yayın sayısı', 'Kurumun her yıl yaptığı yayın adedi') %}
+    <div class="grafik-alani"><canvas id="g-yillik" role="img" aria-label="Yıllara göre yayın sayısı"></canvas></div>
+    {% endcall %}
+  </div>
+  <div class="col-lg-6">
+    {% call m.grafik_karti('Alanlara göre yayın sayısı', 'Kurumun en çok yayın yaptığı alanlar') %}
+    <div class="grafik-alani"><canvas id="g-alanlar" role="img" aria-label="Alanlara göre yayın sayısı"></canvas></div>
+    {% endcall %}
+  </div>
+  <div class="col-lg-7">
+    <section class="kart">
+      <header><h2>En çok atıf alan yayınlar</h2></header>
+      <table class="table table-sm">
+        <thead><tr><th>Başlık</th><th>Yıl</th><th class="sayi">Atıf</th></tr></thead>
+        <tbody>
+          {% for y in veri.yayinlar %}
+          <tr><td><a href="{{ url_for('yayinlar.detay', kimlik=y.YayinID) }}">{{ y.Baslik|truncate(110) }}</a></td><td>{{ y.YayinYili }}</td><td class="sayi">{{ y.AtifSayisi|sayi }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+  <div class="col-lg-5">
+    <section class="kart">
+      <header><div><h2>En çok ortak yayın yapılan kurumlar</h2><p>Aynı yayında yer alan diğer kurumlar</p></div></header>
+      {% if veri.ortaklar %}
+      <table class="table table-sm">
+        <thead><tr><th>Kurum</th><th>Ülke</th><th class="sayi">Ortak yayın</th></tr></thead>
+        <tbody>
+          {% for k in veri.ortaklar %}
+          <tr><td>{{ k.KurumAdi }}</td><td>{{ k.UlkeAdi or '–' }}</td><td class="sayi">{{ k.OrtakYayinSayisi|sayi }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      {{ m.bos_durum('Bu dönemde ortak yayın yok.') }}
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block script %}
+{% if kurum and veri.ozet.YayinSayisi %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/grafikler.js') }}"></script>
+<script>
+  (function () {
+    const yillik = {{ veri.yillik|tojson }}, alanlar = {{ veri.alanlar|tojson }};
+    const tablo = (id) => document.getElementById(id).closest(".grafik-karti").querySelector(".tablo-alani");
+    AYA.sutun("g-yillik", yillik.map((s) => s.Yil), yillik.map((s) => s.YayinSayisi), "Yayın");
+    AYA.tablo(tablo("g-yillik"), ["Yıl", "Yayın sayısı", "Toplam atıf"], yillik.map((s) => [String(s.Yil), s.YayinSayisi, s.ToplamAtif]));
+    AYA.yatay("g-alanlar", alanlar.map((s) => s.AlanAdi), alanlar.map((s) => s.YayinSayisi), "Yayın",
+      (i) => `Ortalama atıf: ${AYA.sayi(alanlar[i].OrtalamaAtif)}`);
+    AYA.tablo(tablo("g-alanlar"), ["Alan", "Yayın sayısı", "Ortalama atıf"], alanlar.map((s) => [s.AlanAdi, s.YayinSayisi, s.OrtalamaAtif]));
+  })();
+</script>
+{% endif %}
+{% endblock %}

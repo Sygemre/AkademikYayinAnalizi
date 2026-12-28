@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}Sorgu {{ sorgu.no }} · {{ sorgu.ad }}{% endblock %}
+{% block ekmek %}<div class="ekmek"><a href="{{ url_for('sorgu.liste') }}">SQL Sorgu Paneli</a> / {{ sorgu.kategori }}</div>{% endblock %}
+{% block baslik %}Sorgu {{ sorgu.no }}: {{ sorgu.ad }}{% endblock %}
+{% block altbaslik %}{{ sorgu.amac }}{% endblock %}
+{% block eylemler %}
+{% if onceki %}<a class="btn btn-outline-secondary" href="{{ url_for('sorgu.detay', no=onceki.no) }}" title="{{ onceki.ad }}"><i class="bi bi-chevron-left"></i> Önceki</a>{% endif %}
+{% if sonraki %}<a class="btn btn-outline-secondary" href="{{ url_for('sorgu.detay', no=sonraki.no) }}" title="{{ sonraki.ad }}">Sonraki <i class="bi bi-chevron-right"></i></a>{% endif %}
+{% endblock %}
+
+{% block icerik %}
+<div class="row g-3">
+  <div class="col-xl-7">
+    <section class="kart">
+      <header>
+        <div><h2>SQL kodu</h2><p>Kullanılan teknikler:
+          {% for t in sorgu.teknikler %}<span class="rozet teknik">{{ t }}</span> {% endfor %}</p></div>
+      </header>
+      {{ m.sql_blok((bildirim ~ '\n' if bildirim else '') ~ sorgu.sql.strip()) }}
+      {% if sorgu.parametreler %}
+      <p class="form-text mb-0">İlk satırdaki <code>DECLARE</code>, girdiğiniz parametre değerlerini gösterir. Uygulama bu değerleri
+        sorgu metnine eklemez; <code>?</code> yer tutucusuyla parametre olarak gönderir.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-xl-5">
+    <section class="kart">
+      <header><div><h2>Çalıştır</h2><p>{{ 'Parametreleri girip sorguyu çalıştırın.' if sorgu.parametreler else 'Bu sorgu parametre almaz.' }}</p></div></header>
+      <form method="get" action="{{ url_for('sorgu.detay', no=sorgu.no) }}" class="filtre-paneli" autocomplete="off">
+        <input type="hidden" name="calistir" value="1">
+        <div class="row g-2">
+          {% for p in sorgu.parametreler %}
+          <div class="col-sm-6">
+            <label class="form-label" for="p-{{ p.ad }}">{{ p.etiket }} <code class="text-secondary">@{{ p.ad }}</code></label>
+            {% if p.tip == 'secim' %}
+            <select class="form-select" id="p-{{ p.ad }}" name="{{ p.ad }}">
+              {% for deger, metin in p.secenekler %}<option value="{{ deger }}" {{ 'selected' if degerler[p.ad]|string == deger|string }}>{{ metin }}</option>{% endfor %}
+            </select>
+            {% elif p.tip == 'sayi' %}
+            <input class="form-control" type="number" id="p-{{ p.ad }}" name="{{ p.ad }}" value="{{ degerler[p.ad] }}"
+                   {% if p.en_az is not none %}min="{{ p.en_az }}"{% endif %} {% if p.en_cok is not none %}max="{{ p.en_cok }}"{% endif %}
+                   {% if 'DECIMAL' in p.sql_tipi %}step="any"{% endif %}>
+            {% else %}
+            <input class="form-control" type="text" id="p-{{ p.ad }}" name="{{ p.ad }}" value="{{ degerler[p.ad] }}" maxlength="100">
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-play-fill"></i> Çalıştır</button>
+          {% if sonuc and sonuc.kayit_sayisi %}
+          <a class="btn btn-outline-secondary" href="{{ url_for('sorgu.csv_indir', no=sorgu.no, **degerler) }}"><i class="bi bi-download"></i> CSV indir</a>
+          {% endif %}
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+
+{% if sonuc %}
+<section class="kart" id="sonuc">
+  <header>
+    <div><h2>Sonuç</h2>
+      <p>Kayıt sayısı: <strong class="text-body">{{ sonuc.kayit_sayisi|sayi }}</strong> · Çalışma süresi: {{ sonuc.sure|sayi(0) }} ms
+        {% if sonuc.kesildi %} · yalnızca ilk {{ satir_siniri|sayi }} satır gösteriliyor (tamamı için CSV indirin){% endif %}</p></div>
+  </header>
+  {% if sonuc.satirlar %}
+  <div class="tablo-kaydir">
+    <table class="table table-sm table-hover">
+      <thead><tr><th class="sayi">#</th>{% for k in sonuc.kolonlar %}<th class="{{ 'sayi' if sonuc.satirlar and sonuc.satirlar[0][loop.index0] is number }}">{{ k }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for satir in sonuc.satirlar %}
+        <tr><td class="sayi text-secondary">{{ loop.index }}</td>
+          {% for d in satir %}<td class="{{ 'sayi' if d is number and d is not boolean }}">{{ d|hucre }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ m.bos_durum('Sorgu başarıyla çalıştı ancak bu parametrelerle eşleşen kayıt yok.', 'bi-inbox') }}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

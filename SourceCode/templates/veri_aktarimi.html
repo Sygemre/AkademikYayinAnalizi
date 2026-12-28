@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}Veri Aktarımı{% endblock %}
+{% block baslik %}Veri Aktarımı ve Veri Kalitesi{% endblock %}
+{% block altbaslik %}Veriler açık kaynaklardan otomatik çekilir, temizlenir ve veritabanına aktarılır. Her aktarım günlüğe kaydedilir; daha önce alınmış kayıtlar yeniden eklenmez.{% endblock %}
+
+{% block icerik %}
+<div class="row g-3">
+  <div class="col-xl-7">
+    <section class="kart">
+      <header><div><h2>Veri kaynakları</h2><p>Kaynak, lisans ve son başarılı aktarım</p></div></header>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th>Kaynak</th><th>Lisans</th><th>Alınan veri</th><th>Son aktarım</th></tr></thead>
+          <tbody>
+            {% for k in kaynaklar %}
+            <tr>
+              <td>{{ k.KaynakAdi }}{% if k.KaynakURL %}<div class="small"><a href="{{ k.KaynakURL }}" target="_blank" rel="noopener">{{ k.KaynakURL }}</a></div>{% endif %}</td>
+              <td>{{ k.Lisans or '–' }}</td>
+              <td>{{ k.Icerik }}</td>
+              <td>{{ k.SonAktarim|tarih(true) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="kart">
+      <header><div><h2>Şimdi güncelle</h2><p>OpenAlex'ten yeni yayın çeker ve mevcut yayınların atıf sayılarını yeniler (internet gerekir).</p></div></header>
+      <form method="post" action="{{ url_for('aktarim.guncelle') }}" class="row g-2 align-items-end filtre-paneli" id="guncelle-formu">
+        {{ m.csrf() }}
+        <div class="col-6"><label class="form-label" for="yeni">Çekilecek yeni yayın</label>
+          <input class="form-control" type="number" id="yeni" name="yeni" value="25" min="0" max="100"></div>
+        <div class="col-6"><label class="form-label" for="atif">Atıfı yenilenecek yayın</label>
+          <input class="form-control" type="number" id="atif" name="atif" value="50" min="0" max="200"></div>
+        <div class="col-12 d-grid"><button class="btn btn-primary" type="submit"><i class="bi bi-cloud-download"></i> Güncellemeyi Başlat</button></div>
+      </form>
+      <p class="form-text mb-0">Aynı işlem zamanlanmış görev olarak da çalıştırılabilir:
+        <code>python Scripts/periyodik_guncelleme.py</code></p>
+    </section>
+  </div>
+</div>
+
+<section class="kart">
+  <header><div><h2>Aktarım günlüğü</h2><p>Son 25 aktarım: çekilen, eklenen, güncellenen, tekrar olduğu için atlanan ve hatalı kayıt sayıları</p></div></header>
+  {% if gunluk %}
+  <div class="table-responsive">
+    <table class="table table-sm table-hover">
+      <thead><tr><th class="sayi">No</th><th>Kaynak</th><th>Başlangıç</th><th class="sayi">Süre</th><th class="sayi">Çekilen</th><th class="sayi">Eklenen</th>
+        <th class="sayi">Güncellenen</th><th class="sayi">Atlanan tekrar</th><th class="sayi">Hatalı</th><th>Durum</th><th>Açıklama</th></tr></thead>
+      <tbody>
+        {% for a in gunluk %}
+        <tr>
+          <td class="sayi">{{ a.AktarimID }}</td><td>{{ a.KaynakAdi }}</td><td class="text-nowrap">{{ a.BaslangicZamani|tarih(true) }}</td>
+          <td class="sayi">{{ (a.SureSn|string ~ ' sn') if a.SureSn is not none else '–' }}</td>
+          <td class="sayi">{{ a.CekilenKayit|sayi }}</td><td class="sayi">{{ a.EklenenKayit|sayi }}</td><td class="sayi">{{ a.GuncellenenKayit|sayi }}</td>
+          <td class="sayi">{{ a.AtlananTekrar|sayi }}</td><td class="sayi">{{ a.HataliKayit|sayi }}</td>
+          <td><span class="rozet"><i class="bi {{ 'bi-check-circle-fill text-success' if a.Durum == 'Başarılı' else ('bi-x-circle-fill text-danger' if a.Durum == 'Hatalı' else 'bi-hourglass-split') }}"></i> {{ a.Durum }}</span></td>
+          <td class="small text-secondary">{{ a.Aciklama or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ m.bos_durum('Henüz aktarım yapılmamış.') }}
+  {% endif %}
+</section>
+
+<div class="row g-3 mt-0">
+  <div class="col-xl-7">
+    <section class="kart">
+      <header>
+        <div><h2>Veri kalitesi denetimi</h2><p>Eksik ve şüpheli kayıtların sayımı (SQL Sorgu Paneli, sorgu {{ kalite_no }})</p></div>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('sorgu.detay', no=kalite_no) }}"><i class="bi bi-code-slash"></i> Kodu Gör</a>
+      </header>
+      {% if kalite %}
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead><tr>{% for k in kalite[0].keys() %}<th class="{{ 'sayi' if kalite[0][k] is number }}">{{ k }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for satir in kalite %}
+            <tr>{% for d in satir.values() %}<td class="{{ 'sayi' if d is number }}">{{ d|hucre }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ m.bos_durum('Denetim sonucu yok.') }}
+      {% endif %}
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="kart">
+      <header><div><h2>Tablolardaki kayıt sayıları</h2><p>{{ tablolar|length }} tabloda toplam <strong class="text-body">{{ toplam_kayit|sayi }}</strong> kayıt</p></div></header>
+      <div class="tablo-kaydir" style="max-height: 24rem">
+        <table class="table table-sm">
+          <thead><tr><th>Tablo</th><th class="sayi">Kayıt</th></tr></thead>
+          <tbody>{% for t in tablolar %}<tr><td><code>{{ t.Tablo }}</code></td><td class="sayi">{{ t.KayitSayisi|sayi }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+  document.getElementById("guncelle-formu").addEventListener("submit", (olay) => {
+    const dugme = olay.target.querySelector("button[type=submit]");
+    dugme.disabled = true;
+    dugme.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Veriler çekiliyor, lütfen bekleyin…';
+  });
+</script>
+{% endblock %}

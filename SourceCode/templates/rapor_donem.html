@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}Dönem Karşılaştırma{% endblock %}
+{% block ekmek %}<div class="ekmek"><a href="{{ url_for('rapor.index') }}">Raporlar</a> / Dönem Karşılaştırma</div>{% endblock %}
+{% block baslik %}Dönem Karşılaştırma Raporu{% endblock %}
+{% block altbaslik %}{{ d1[0] }}–{{ d1[1] }} dönemi ile {{ d2[0] }}–{{ d2[1] }} dönemi karşılaştırılıyor.{% endblock %}
+{% block eylemler %}<button class="btn btn-outline-secondary" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Yazdır</button>{% endblock %}
+
+{% macro degisim(ilk, son, puan=False) %}
+{% if ilk is none or son is none %}–
+{% elif puan %}{% set f = son - ilk %}<span class="{{ 'text-success' if f > 0 else ('text-danger' if f < 0 else 'text-secondary') }}">{{ '▲' if f > 0 else ('▼' if f < 0 else '■') }} {{ f|abs|sayi(1) }} puan</span>
+{% elif ilk == 0 %}–
+{% else %}{% set f = 100 * (son - ilk) / ilk %}<span class="{{ 'text-success' if f > 0 else ('text-danger' if f < 0 else 'text-secondary') }}">{{ '▲' if f > 0 else ('▼' if f < 0 else '■') }} %{{ f|abs|sayi(1) }}</span>
+{% endif %}
+{% endmacro %}
+
+{% block icerik %}
+<form class="kart filtre-paneli yazdirma-gizle mb-3" method="get" autocomplete="off">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-lg-2"><label class="form-label" for="d1_bas">1. dönem başlangıç</label>
+      <input class="form-control" type="number" id="d1_bas" name="d1_bas" value="{{ d1[0] }}" min="1900" max="2100"></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="d1_bit">1. dönem bitiş</label>
+      <input class="form-control" type="number" id="d1_bit" name="d1_bit" value="{{ d1[1] }}" min="1900" max="2100"></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="d2_bas">2. dönem başlangıç</label>
+      <input class="form-control" type="number" id="d2_bas" name="d2_bas" value="{{ d2[0] }}" min="1900" max="2100"></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="d2_bit">2. dönem bitiş</label>
+      <input class="form-control" type="number" id="d2_bit" name="d2_bit" value="{{ d2[1] }}" min="1900" max="2100"></div>
+    <div class="col-lg-2 d-grid"><button class="btn btn-primary" type="submit">Karşılaştır</button></div>
+  </div>
+</form>
+
+{% set g1 = genel.get(1) %}{% set g2 = genel.get(2) %}
+{% if not g1 and not g2 %}
+<div class="kart">{{ m.bos_durum('Seçilen dönemlerde kayıtlı yayın yok. Yıl aralıklarını değiştirin.', 'bi-inbox') }}</div>
+{% else %}
+<section class="kart">
+  <header><h2>Genel karşılaştırma</h2></header>
+  <table class="table">
+    <thead><tr><th>Gösterge</th><th class="sayi">{{ d1[0] }}–{{ d1[1] }}</th><th class="sayi">{{ d2[0] }}–{{ d2[1] }}</th><th class="sayi">Değişim</th></tr></thead>
+    <tbody>
+      {% set satirlar = [('Yayın sayısı', 'YayinSayisi', 0, False), ('Toplam atıf', 'ToplamAtif', 0, False),
+                         ('Yayın başına ortalama atıf', 'OrtalamaAtif', 2, False), ('Açık erişim oranı (%)', 'AcikErisimOrani', 1, True),
+                         ('Yayın başına ortalama yazar', 'OrtalamaYazarSayisi', 2, False), ('Farklı dergi sayısı', 'DergiSayisi', 0, False)] %}
+      {% for ad, kolon, ondalik, puan in satirlar %}
+      {% set a = g1[kolon] if g1 else none %}{% set b = g2[kolon] if g2 else none %}
+      <tr><td>{{ ad }}</td><td class="sayi">{{ a|sayi(ondalik) }}</td><td class="sayi">{{ b|sayi(ondalik) }}</td><td class="sayi">{{ degisim(a, b, puan) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="form-text mb-0">Not: Yeni yayınlar henüz atıf biriktirmediği için son dönemin ortalama atıfı doğal olarak daha düşüktür.</p>
+</section>
+
+{% call m.grafik_karti('Alanlara göre iki dönemin yayın sayısı', 'İkinci dönemde en çok yayın yapılan 10 alan') %}
+<div class="lejant"><span><i style="background:#257de0"></i>{{ d1[0] }}–{{ d1[1] }}</span><span><i style="background:#f47230"></i>{{ d2[0] }}–{{ d2[1] }}</span></div>
+<div class="grafik-alani" style="height: 300px"><canvas id="g-donem" role="img" aria-label="Alanlara göre iki dönemin yayın sayısı"></canvas></div>
+{% endcall %}
+
+<section class="kart">
+  <header><div><h2>Alan bazında değişim</h2><p>Her alanın iki dönemdeki yayın sayısı ve ortalama atıfı</p></div></header>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover">
+      <thead><tr><th>Alan</th><th class="sayi">Yayın ({{ d1[0] }}–{{ d1[1] }})</th><th class="sayi">Yayın ({{ d2[0] }}–{{ d2[1] }})</th><th class="sayi">Değişim</th>
+        <th class="sayi">Ort. atıf (1. dönem)</th><th class="sayi">Ort. atıf (2. dönem)</th></tr></thead>
+      <tbody>
+        {% for a in alanlar %}
+        <tr><td>{{ a.AlanAdi }}</td><td class="sayi">{{ a.Donem1Yayin|sayi }}</td><td class="sayi">{{ a.Donem2Yayin|sayi }}</td>
+          <td class="sayi">{% if a.DegisimYuzdesi is none %}<span class="text-secondary">yeni</span>{% else %}{{ degisim(a.Donem1Yayin, a.Donem2Yayin) }}{% endif %}</td>
+          <td class="sayi">{{ a.Donem1OrtalamaAtif|sayi(2) }}</td><td class="sayi">{{ a.Donem2OrtalamaAtif|sayi(2) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block script %}
+{% if alanlar %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/grafikler.js') }}"></script>
+<script>
+  (function () {
+    const tum = {{ alanlar|tojson }}, ilk = tum.slice(0, 10);
+    const d1 = "{{ d1[0] }}–{{ d1[1] }}", d2 = "{{ d2[0] }}–{{ d2[1] }}";
+    AYA.cokSerili("g-donem", ilk.map((s) => s.AlanAdi), [
+      { ad: d1, veri: ilk.map((s) => s.Donem1Yayin), renk: AYA.RENK.mavi },
+      { ad: d2, veri: ilk.map((s) => s.Donem2Yayin), renk: AYA.RENK.turuncu },
+    ], false);
+    AYA.tablo(document.getElementById("g-donem").closest(".grafik-karti").querySelector(".tablo-alani"),
+      ["Alan", d1, d2], ilk.map((s) => [s.AlanAdi, s.Donem1Yayin, s.Donem2Yayin]));
+  })();
+</script>
+{% endif %}
+{% endblock %}

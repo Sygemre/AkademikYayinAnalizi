@@ -1,0 +1,105 @@
+{# Birden çok sayfada kullanılan şablon parçaları #}
+
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{# Sayfalama: filtreler korunarak sayfa değiştirilir #}
+{% macro sayfalama(s) %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+  <span class="text-secondary small">
+    {% if s.toplam %}Toplam <strong>{{ s.toplam|sayi }}</strong> kayıttan {{ s.ilk|sayi }}–{{ s.son|sayi }} arası gösteriliyor{% endif %}
+  </span>
+  {% if s.sayfa_sayisi > 1 %}
+  <nav aria-label="Sayfalar" class="yazdirma-gizle">
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item {{ 'disabled' if s.sayfa == 1 }}"><a class="page-link" href="{{ bu_sayfa(sayfa=1) }}">İlk</a></li>
+      <li class="page-item {{ 'disabled' if s.sayfa == 1 }}"><a class="page-link" href="{{ bu_sayfa(sayfa=s.sayfa - 1) }}">Önceki</a></li>
+      {% for n in range([1, s.sayfa - 2]|max, [s.sayfa_sayisi, s.sayfa + 2]|min + 1) %}
+      <li class="page-item {{ 'active' if n == s.sayfa }}"><a class="page-link" href="{{ bu_sayfa(sayfa=n) }}">{{ n }}</a></li>
+      {% endfor %}
+      <li class="page-item {{ 'disabled' if s.sayfa == s.sayfa_sayisi }}"><a class="page-link" href="{{ bu_sayfa(sayfa=s.sayfa + 1) }}">Sonraki</a></li>
+      <li class="page-item {{ 'disabled' if s.sayfa == s.sayfa_sayisi }}"><a class="page-link" href="{{ bu_sayfa(sayfa=s.sayfa_sayisi) }}">Son</a></li>
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# Tıklanınca sıralayan tablo başlığı #}
+{% macro sira_basligi(kolon, baslik, sira, yon, sag=False) %}
+<th scope="col" class="{{ 'sayi' if sag }}">
+  <a class="sira-baglantisi" title="Bu kolona göre sırala"
+     href="{{ bu_sayfa(sira=kolon, yon=('asc' if sira == kolon and yon == 'desc' else 'desc'), sayfa=None) }}">{{ baslik }}{% if sira == kolon %}
+    <i class="bi bi-caret-{{ 'down' if yon == 'desc' else 'up' }}-fill"></i>{% endif %}</a>
+</th>
+{% endmacro %}
+
+{# Form alanı: tanıma göre uygun girdi + doğrulama mesajı #}
+{% macro alan_girdisi(a, degerler, hatalar, etiketler={}) %}
+{% set d = degerler.get(a.ad) %}
+{% set hata = hatalar.get(a.ad) %}
+<div class="mb-3">
+  {% if a.tip == 'onay' %}
+  <div class="form-check">
+    <input class="form-check-input" type="checkbox" id="f-{{ a.ad }}" name="{{ a.ad }}" value="1" {{ 'checked' if d }}>
+    <label class="form-check-label" for="f-{{ a.ad }}">{{ a.etiket }}</label>
+  </div>
+  {% else %}
+  <label class="form-label" for="f-{{ a.ad }}">{{ a.etiket }}{% if a.zorunlu %} <span class="text-danger" title="Zorunlu alan">*</span>{% endif %}</label>
+  {% if a.tip == 'secim' %}
+  <select class="form-select {{ 'is-invalid' if hata }}" id="f-{{ a.ad }}" name="{{ a.ad }}">
+    <option value="">Seçiniz…</option>
+    {% for deger, metin in a.secenekler %}
+    <option value="{{ deger }}" {{ 'selected' if d is not none and d|string == deger|string }}>{{ metin }}</option>
+    {% endfor %}
+  </select>
+  {% elif a.tip == 'ara' %}
+  <div class="ara" data-tur="{{ a.ara_tur }}">
+    <input type="hidden" class="ara-deger" name="{{ a.ad }}" value="{{ d if d is not none else '' }}">
+    <input type="text" class="form-control ara-metin {{ 'is-invalid' if hata }}" id="f-{{ a.ad }}"
+           value="{{ etiketler.get(a.ad) or '' }}" placeholder="En az 2 harf yazın ve listeden seçin…" autocomplete="off">
+    <div class="ara-liste list-group"></div>
+  </div>
+  {% else %}
+  <input class="form-control {{ 'is-invalid' if hata }}" id="f-{{ a.ad }}" name="{{ a.ad }}"
+         type="{{ {'sayi': 'number', 'tarih': 'date'}.get(a.tip, 'text') }}"
+         value="{% if d is none %}{% elif a.tip == 'tarih' and d is not string %}{{ d.isoformat() }}{% else %}{{ d }}{% endif %}"
+         {% if a.ornek %}placeholder="{{ a.ornek }}"{% endif %} {% if a.azami %}maxlength="{{ a.azami }}"{% endif %}>
+  {% endif %}
+  {% endif %}
+  {% if hata %}<div class="invalid-feedback d-block">{{ hata }}</div>{% endif %}
+  {% if a.yardim %}<div class="form-text">{{ a.yardim }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# SQL kodu bloğu (kopyalama düğmeli) #}
+{% macro sql_blok(sql) %}
+<div class="sql-blok">
+  <button type="button" class="btn btn-sm btn-light kopyala yazdirma-gizle">Kopyala</button>
+  <pre class="sql"><code>{{ sql }}</code></pre>
+</div>
+{% endmacro %}
+
+{% macro bos_durum(mesaj, ikon='bi-inbox') %}
+<div class="bos-durum"><i class="bi {{ ikon }}"></i>{{ mesaj }}</div>
+{% endmacro %}
+
+{# Erişim türü rozeti (renk her ekranda aynı türü gösterir) #}
+{% macro erisim_rozeti(tur) %}
+<span class="rozet"><span class="nokta" style="background: {{ erisim_renkleri.get(tur, '#9aa3af') }}"></span>{{ tur }}</span>
+{% endmacro %}
+
+{# Grafik kartı: Grafik / Tablo geçişli. caller() grafiğin gövdesini üretir #}
+{% macro grafik_karti(baslik, aciklama, sql_adi=None) %}
+<section class="kart grafik-karti">
+  <header>
+    <div><h2>{{ baslik }}</h2><p>{{ aciklama }}</p></div>
+    <div class="btn-group yazdirma-gizle" role="group" aria-label="Görünüm">
+      <button type="button" class="btn btn-outline-secondary active" data-gorunum="grafik">Grafik</button>
+      <button type="button" class="btn btn-outline-secondary" data-gorunum="tablo">Tablo</button>
+      {% if sql_adi %}<button type="button" class="btn btn-outline-secondary" data-sql="{{ sql_adi }}" data-sql-baslik="{{ baslik }}">SQL</button>{% endif %}
+    </div>
+  </header>
+  <div class="grafik-govde">{{ caller() }}</div>
+  <div class="tablo-alani d-none"></div>
+</section>
+{% endmacro %}

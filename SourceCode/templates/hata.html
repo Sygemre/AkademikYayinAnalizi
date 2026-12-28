@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Hata {{ kod }}{% endblock %}
+{% block baslik %}{{ baslik }}{% endblock %}
+{% block altbaslik %}Hata kodu: {{ kod }}{% endblock %}
+{% block icerik %}
+<div class="kart">
+  <div class="bos-durum">
+    <i class="bi bi-exclamation-triangle"></i>
+    <p class="mb-3">{{ mesaj }}</p>
+    <a class="btn btn-primary" href="{{ url_for('dashboard.panel') }}">Dashboard'a dön</a>
+    <a class="btn btn-outline-secondary" href="javascript:history.back()">Geri</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}Dashboard{% endblock %}
+{% block baslik %}Dashboard{% endblock %}
+{% block altbaslik %}Türkiye adresli akademik yayınların genel görünümü. Bütün göstergeler ve grafikler veritabanından anlık sorgulanır; filtre değiştikçe yeniden hesaplanır.{% endblock %}
+{% block eylemler %}
+<a class="btn btn-primary" href="{{ url_for('sorgu.liste') }}"><i class="bi bi-terminal"></i> SQL Sorgu Paneli</a>
+<a class="btn btn-outline-primary" href="{{ url_for('rapor.index') }}"><i class="bi bi-clipboard-data"></i> Raporlar</a>
+<a class="btn btn-outline-primary" href="{{ url_for('yayinlar.yeni') }}"><i class="bi bi-plus-lg"></i> Yeni Yayın</a>
+{% endblock %}
+
+{% block icerik %}
+{# ---- Filtre satırı: grafiklerin üstünde tek satır ---- #}
+<form id="filtre" class="kart filtre-paneli mb-3" autocomplete="off">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="f-bas">Başlangıç yılı</label>
+      <select class="form-select" id="f-bas" name="bas">
+        {% for y in range(yillar.EnAz, yillar.EnCok + 1) %}<option value="{{ y }}" {{ 'selected' if y == yillar.EnAz }}>{{ y }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="f-bit">Bitiş yılı</label>
+      <select class="form-select" id="f-bit" name="bit">
+        {% for y in range(yillar.EnAz, yillar.EnCok + 1) %}<option value="{{ y }}" {{ 'selected' if y == yillar.EnCok }}>{{ y }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3">
+      <label class="form-label" for="f-ana">Ana alan</label>
+      <select class="form-select" id="f-ana" name="ana_alan">
+        <option value="">Tüm ana alanlar</option>
+        {% for a in secenekler.ana_alanlar %}<option value="{{ a.AnaAlanID }}">{{ a.AnaAlanAdi }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="f-erisim">Erişim türü</label>
+      <select class="form-select" id="f-erisim" name="erisim">
+        <option value="">Tümü</option>
+        {% for e in secenekler.erisimler %}<option value="{{ e }}">{{ e }}{{ ' erişim (tümü)' if e == 'Açık' }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="f-tur">Yayın türü</label>
+      <select class="form-select" id="f-tur" name="tur">
+        <option value="">Tümü</option>
+        {% for t in secenekler.turler %}<option value="{{ t.TurAdi }}">{{ t.TurAdi }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-1 d-grid">
+      <button type="reset" class="btn btn-outline-secondary" title="Filtreleri sıfırla"><i class="bi bi-arrow-counterclockwise"></i></button>
+    </div>
+  </div>
+</form>
+
+<div id="hata" class="alert alert-danger d-none" role="alert">
+  <i class="bi bi-exclamation-octagon-fill"></i> Dashboard verileri alınamadı. Veritabanı bağlantısını kontrol edip sayfayı yenileyin.
+</div>
+<div id="bos" class="alert alert-info d-none" role="alert">
+  <i class="bi bi-info-circle-fill"></i> Seçilen filtrelerle eşleşen yayın bulunamadı. Filtreleri değiştirin veya sıfırlayın.
+</div>
+
+<div id="pano" data-erisim-renkleri='{{ erisim_renkleri|tojson }}'>
+  {# ---- KPI göstergeleri ---- #}
+  <div class="kpi-izgara mb-3">
+    <div class="kpi"><div class="etiket"><i class="bi bi-file-earmark-text"></i>Yayın sayısı</div><div class="deger" data-kpi="YayinSayisi">–</div><div class="not" id="kpi-donem">&nbsp;</div></div>
+    <div class="kpi"><div class="etiket"><i class="bi bi-quote"></i>Toplam atıf</div><div class="deger" data-kpi="ToplamAtif">–</div><div class="not">yayınların aldığı atıf</div></div>
+    <div class="kpi"><div class="etiket"><i class="bi bi-bar-chart"></i>Yayın başına atıf</div><div class="deger" data-kpi="OrtalamaAtif">–</div><div class="not">ortalama</div></div>
+    <div class="kpi"><div class="etiket"><i class="bi bi-unlock"></i>Açık erişim oranı</div><div class="deger" data-kpi="AcikErisimOrani">–</div><div class="not">açık erişimli yayınların payı</div></div>
+    <div class="kpi"><div class="etiket"><i class="bi bi-globe2"></i>Uluslararası iş birliği</div><div class="deger" data-kpi="UluslararasiYayin">–</div><div class="not" id="kpi-uluslararasi">&nbsp;</div></div>
+    <div class="kpi"><div class="etiket"><i class="bi bi-people"></i>Yazar</div><div class="deger" data-kpi="YazarSayisi">–</div><div class="not">farklı yazar</div></div>
+    <div class="kpi"><div class="etiket"><i class="bi bi-building"></i>Kurum</div><div class="deger" data-kpi="KurumSayisi">–</div><div class="not">farklı kurum</div></div>
+    <div class="kpi"><div class="etiket"><i class="bi bi-journal-text"></i>Dergi</div><div class="deger" data-kpi="DergiSayisi">–</div><div class="not">farklı dergi / kaynak</div></div>
+    <div class="kpi genis"><div class="etiket"><i class="bi bi-award"></i>En çok yayın yapılan alan</div><div class="deger metin" data-kpi="EnCokYayinYapilanAlan">–</div></div>
+  </div>
+
+  <div id="grafikler">
+    <div class="row g-3">
+      <div class="col-lg-6">
+        {% call m.grafik_karti('Yıllara göre yayın sayısı', 'Her yıl yayımlanan yayın adedi', 'yillik_yayin') %}
+        <div class="grafik-alani"><canvas id="g-yillik_yayin" role="img" aria-label="Yıllara göre yayın sayısı sütun grafiği"></canvas></div>
+        {% endcall %}
+      </div>
+      <div class="col-lg-6">
+        {% call m.grafik_karti('Yıllara göre alınan atıf', 'Seçili yayınların her yıl aldığı toplam atıf (zaman serisi)', 'yillik_atif') %}
+        <div class="grafik-alani"><canvas id="g-yillik_atif" role="img" aria-label="Yıllara göre alınan atıf çizgi grafiği"></canvas></div>
+        {% endcall %}
+      </div>
+
+      <div class="col-lg-6">
+        {% call m.grafik_karti('Alanlara göre yayın sayısı', 'En çok yayın yapılan 12 bilim alanı', 'alan_dagilimi') %}
+        <div class="grafik-alani"><canvas id="g-alan_dagilimi" role="img" aria-label="Alanlara göre yayın sayısı çubuk grafiği"></canvas></div>
+        {% endcall %}
+      </div>
+      <div class="col-lg-6">
+        {% call m.grafik_karti('En çok yayın yapan Türkiye kurumları', 'Yayın sayısına göre ilk 10 kurum', 'kurumlar') %}
+        <div class="grafik-alani"><canvas id="g-kurumlar" role="img" aria-label="En çok yayın yapan kurumlar çubuk grafiği"></canvas></div>
+        {% endcall %}
+      </div>
+
+      <div class="col-lg-5">
+        {% call m.grafik_karti('Erişim türlerinin dağılımı', 'Yayınların erişim türüne göre payı (%)', 'erisim_dagilimi') %}
+        <div id="g-erisim_dagilimi"></div>
+        {% endcall %}
+      </div>
+      <div class="col-lg-7">
+        {% call m.grafik_karti('Yıllara göre açık ve kapalı erişim', 'Her yılın yayınları erişim durumuna göre', 'yillik_erisim') %}
+        <div class="lejant"><span><i style="background:#257de0"></i>Açık erişim</span><span><i style="background:#9aa3af"></i>Kapalı erişim</span></div>
+        <div class="grafik-alani" style="height: 232px"><canvas id="g-yillik_erisim" role="img" aria-label="Yıllara göre açık ve kapalı erişim yığılmış sütun grafiği"></canvas></div>
+        {% endcall %}
+      </div>
+
+      <div class="col-lg-6">
+        {% call m.grafik_karti('En çok iş birliği yapılan ülkeler', 'Türkiye dışındaki kurumlarla ortak yayın sayısı (ilk 10)', 'ulkeler') %}
+        <div class="grafik-alani"><canvas id="g-ulkeler" role="img" aria-label="İş birliği yapılan ülkeler çubuk grafiği"></canvas></div>
+        {% endcall %}
+      </div>
+      <div class="col-lg-6">
+        {% call m.grafik_karti('Atıf sayısı dağılımı', 'Yayınların aldığı atıf sayısına göre kümelenmesi', 'atif_histogrami') %}
+        <div class="grafik-alani" style="height: 336px"><canvas id="g-atif_histogrami" role="img" aria-label="Atıf sayısı dağılımı histogramı"></canvas></div>
+        {% endcall %}
+      </div>
+
+      <div class="col-12">
+        {% call m.grafik_karti('Alan ve yıla göre yayın yoğunluğu', 'Isı haritası: renk koyulaştıkça yayın sayısı artar', 'isi_haritasi') %}
+        <div id="g-isi_haritasi" class="table-responsive"></div>
+        {% endcall %}
+      </div>
+
+      <div class="col-lg-8">
+        {% call m.grafik_karti('Şehirlere göre coğrafi dağılım', 'Türkiye şehirleri, kurum koordinatlarına göre; daire büyüdükçe yayın sayısı artar', 'sehirler') %}
+        <div class="grafik-alani" style="height: 340px"><canvas id="g-sehirler" role="img" aria-label="Şehirlere göre yayın sayısı kabarcık grafiği"></canvas></div>
+        {% endcall %}
+      </div>
+      <div class="col-lg-4">
+        <section class="kart">
+          <header><div><h2>Son eklenen kayıtlar</h2><p>Kaynağı ve kayıt tarihiyle</p></div></header>
+          {% for y in son_kayitlar %}
+          <div class="py-2 {{ 'border-top' if not loop.first }}">
+            <a href="{{ url_for('yayinlar.detay', kimlik=y.YayinID) }}">{{ y.Baslik|truncate(78) }}</a>
+            <div class="small text-secondary">{{ y.YayinYili }} · {{ y.VeriKaynagi }} · {{ y.KayitTarihi|tarih(true) }}</div>
+          </div>
+          {% else %}
+          {{ m.bos_durum('Henüz kayıt yok') }}
+          {% endfor %}
+          <a class="btn btn-sm btn-outline-primary mt-2" href="{{ url_for('yayinlar.liste') }}">Tüm yayınlar</a>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ---- Grafiğin arkasındaki SQL kodu ---- #}
+<div class="modal fade" id="sql-penceresi" tabindex="-1" aria-labelledby="sql-baslik" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-6" id="sql-baslik">SQL</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-secondary">Bu grafik aşağıdaki sorgunun sonucudur. Filtre değerleri <code>?</code> ile parametre olarak gönderilir.</p>
+        <div class="sql-blok"><button type="button" class="btn btn-sm btn-light kopyala">Kopyala</button><pre class="sql"><code id="sql-kodu"></code></pre></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="application/json" id="sql-kodlari">{{ sql_kodlari|tojson }}</script>
+{% endblock %}
+
+{% block script %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/grafikler.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

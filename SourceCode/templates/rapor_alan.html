@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}Alan Raporu{% endblock %}
+{% block ekmek %}<div class="ekmek"><a href="{{ url_for('rapor.index') }}">Raporlar</a> / Alan Raporu</div>{% endblock %}
+{% block baslik %}Alan Raporu{% if secili %}: {{ secili.AlanAdi }}{% endif %}{% endblock %}
+{% block altbaslik %}{% if secili %}{{ secili.AnaAlanAdi }} · {{ bas }}–{{ bit }} dönemi{% endif %}{% endblock %}
+{% block eylemler %}<button class="btn btn-outline-secondary" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Yazdır</button>{% endblock %}
+
+{% block icerik %}
+<form class="kart filtre-paneli yazdirma-gizle mb-3" method="get" autocomplete="off">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-5">
+      <label class="form-label" for="alan_id">Alan</label>
+      <select class="form-select" id="alan_id" name="alan_id">
+        {% for a in alanlar %}<option value="{{ a.AlanID }}" {{ 'selected' if secili and secili.AlanID == a.AlanID }}>{{ a.AlanAdi }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="bas">Başlangıç yılı</label>
+      <input class="form-control" type="number" id="bas" name="bas" value="{{ bas }}" min="1900" max="2100"></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="bit">Bitiş yılı</label>
+      <input class="form-control" type="number" id="bit" name="bit" value="{{ bit }}" min="1900" max="2100"></div>
+    <div class="col-lg-2 d-grid"><button class="btn btn-primary" type="submit">Raporu Getir</button></div>
+  </div>
+</form>
+
+{% if not secili %}
+<div class="kart">{{ m.bos_durum('Alan bulunamadı. Yukarıdan bir alan seçin.', 'bi-diagram-3') }}</div>
+{% elif not veri.ozet.YayinSayisi %}
+<div class="kart">{{ m.bos_durum('Bu alanda seçilen dönemde kayıtlı yayın yok. Yıl aralığını genişletmeyi deneyin.', 'bi-inbox') }}</div>
+{% else %}
+{% set o = veri.ozet %}
+<div class="kpi-izgara mb-3">
+  <div class="kpi"><div class="etiket">Yayın sayısı</div><div class="deger">{{ o.YayinSayisi|sayi }}</div></div>
+  <div class="kpi"><div class="etiket">Tüm yayınlar içindeki pay</div><div class="deger">%{{ o.ToplamIcindekiPay|sayi(1) }}</div></div>
+  <div class="kpi"><div class="etiket">Toplam atıf</div><div class="deger">{{ o.ToplamAtif|sayi }}</div></div>
+  <div class="kpi"><div class="etiket">Yayın başına atıf</div><div class="deger">{{ o.OrtalamaAtif|sayi(2) }}</div></div>
+  <div class="kpi"><div class="etiket">Açık erişim oranı</div><div class="deger">%{{ o.AcikErisimOrani|sayi(1) }}</div></div>
+  <div class="kpi"><div class="etiket">Farklı dergi</div><div class="deger">{{ o.DergiSayisi|sayi }}</div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    {% call m.grafik_karti('Yıllara göre yayın sayısı', 'Alanın yıllar içindeki gelişimi') %}
+    <div class="grafik-alani"><canvas id="g-yillik" role="img" aria-label="Yıllara göre yayın sayısı"></canvas></div>
+    {% endcall %}
+  </div>
+  <div class="col-lg-6">
+    {% call m.grafik_karti('Alt alanlara göre yayın sayısı', 'En çok yayın yapılan alt alanlar') %}
+    <div class="grafik-alani"><canvas id="g-alt" role="img" aria-label="Alt alanlara göre yayın sayısı"></canvas></div>
+    {% endcall %}
+  </div>
+  <div class="col-lg-6">
+    <section class="kart">
+      <header><div><h2>Öne çıkan Türkiye kurumları</h2><p>Bu alanda en çok yayın yapan 10 kurum</p></div></header>
+      {% if veri.kurumlar %}
+      <table class="table table-sm">
+        <thead><tr><th>Kurum</th><th>Şehir</th><th class="sayi">Yayın</th><th class="sayi">Toplam atıf</th></tr></thead>
+        <tbody>{% for k in veri.kurumlar %}<tr><td>{{ k.KurumAdi }}</td><td>{{ k.Sehir or '–' }}</td><td class="sayi">{{ k.YayinSayisi|sayi }}</td><td class="sayi">{{ k.ToplamAtif|sayi }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% else %}{{ m.bos_durum('Kurum bilgisi yok.') }}{% endif %}
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="kart">
+      <header><div><h2>En çok yayın yapılan dergiler</h2><p>Bu alanda ilk 10 dergi / kaynak</p></div></header>
+      {% if veri.dergiler %}
+      <table class="table table-sm">
+        <thead><tr><th>Dergi</th><th class="sayi">Yayın</th><th class="sayi">Ort. atıf</th></tr></thead>
+        <tbody>{% for d in veri.dergiler %}<tr><td>{{ d.DergiAdi }}</td><td class="sayi">{{ d.YayinSayisi|sayi }}</td><td class="sayi">{{ d.OrtalamaAtif|sayi(2) }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% else %}{{ m.bos_durum('Dergi bilgisi yok.') }}{% endif %}
+    </section>
+  </div>
+  <div class="col-12">
+    <section class="kart">
+      <header><h2>En çok atıf alan yayınlar</h2></header>
+      <table class="table table-sm">
+        <thead><tr><th>Başlık</th><th>Yıl</th><th class="sayi">Atıf</th></tr></thead>
+        <tbody>{% for y in veri.yayinlar %}<tr><td><a href="{{ url_for('yayinlar.detay', kimlik=y.YayinID) }}">{{ y.Baslik|truncate(140) }}</a></td><td>{{ y.YayinYili }}</td><td class="sayi">{{ y.AtifSayisi|sayi }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block script %}
+{% if secili and veri.ozet.YayinSayisi %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/grafikler.js') }}"></script>
+<script>
+  (function () {
+    const yillik = {{ veri.yillik|tojson }}, alt = {{ veri.alt_alanlar|tojson }};
+    const tablo = (id) => document.getElementById(id).closest(".grafik-karti").querySelector(".tablo-alani");
+    AYA.sutun("g-yillik", yillik.map((s) => s.Yil), yillik.map((s) => s.YayinSayisi), "Yayın");
+    AYA.tablo(tablo("g-yillik"), ["Yıl", "Yayın sayısı"], yillik.map((s) => [String(s.Yil), s.YayinSayisi]));
+    AYA.yatay("g-alt", alt.map((s) => s.AltAlanAdi), alt.map((s) => s.YayinSayisi), "Yayın",
+      (i) => `Ortalama atıf: ${AYA.sayi(alt[i].OrtalamaAtif)}`);
+    AYA.tablo(tablo("g-alt"), ["Alt alan", "Yayın sayısı", "Ortalama atıf"], alt.map((s) => [s.AltAlanAdi, s.YayinSayisi, s.OrtalamaAtif]));
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf" content="{{ csrf_token() }}">
+  <title>{% block title %}{% endblock %} · {{ proje_adi }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/uygulama.css') }}">
+</head>
+<body>
+{% set uc = request.endpoint or '' %}
+{% set bolum = uc.split('.')[0] %}
+<div class="ust-cubuk">
+  <button type="button" data-menu aria-label="Menüyü aç"><i class="bi bi-list"></i></button>
+  <strong>{{ proje_adi }}</strong>
+</div>
+<div class="duzen">
+  <aside class="kenar">
+    <a class="marka" href="{{ url_for('dashboard.panel') }}">
+      <i class="bi bi-mortarboard-fill"></i>
+      <div><strong>Akademik Yayın Analiz</strong><span>Veritabanı Dönem Projesi</span></div>
+    </a>
+    <nav aria-label="Ana menü">
+      <a href="{{ url_for('dashboard.panel') }}" class="{{ 'etkin' if bolum == 'dashboard' }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+
+      <div class="grup">Kayıt Yönetimi</div>
+      <a href="{{ url_for('yayinlar.liste') }}" class="{{ 'etkin' if bolum == 'yayinlar' }}"><i class="bi bi-file-earmark-text"></i>Yayınlar</a>
+      {% for anahtar, v in varliklar.items() %}
+      <a href="{{ url_for('varlik.liste', varlik=anahtar) }}"
+         class="{{ 'etkin' if bolum == 'varlik' and request.view_args.get('varlik') == anahtar }}"><i class="bi {{ v.ikon }}"></i>{{ v.baslik }}</a>
+      {% endfor %}
+
+      <div class="grup">Sorgulama ve Analiz</div>
+      <a href="{{ url_for('sorgu.liste') }}" class="{{ 'etkin' if bolum == 'sorgu' and uc != 'sorgu.veri_degistirme' }}"><i class="bi bi-terminal"></i>SQL Sorgu Paneli</a>
+      <a href="{{ url_for('sorgu.veri_degistirme') }}" class="{{ 'etkin' if uc == 'sorgu.veri_degistirme' }}"><i class="bi bi-pencil-square"></i>Veri Değiştirme Kodları</a>
+      <a href="{{ url_for('rapor.index') }}" class="{{ 'etkin' if bolum == 'rapor' }}"><i class="bi bi-clipboard-data"></i>Raporlar</a>
+
+      <div class="grup">Sistem</div>
+      <a href="{{ url_for('kural.liste') }}" class="{{ 'etkin' if bolum == 'kural' }}"><i class="bi bi-shield-check"></i>İş Kuralları</a>
+      <a href="{{ url_for('aktarim.sayfa') }}" class="{{ 'etkin' if bolum == 'aktarim' }}"><i class="bi bi-cloud-download"></i>Veri Aktarımı</a>
+    </nav>
+    <div class="kenar-alt">Veritabanı<br><code>{{ veritabani }}</code></div>
+  </aside>
+
+  <main class="icerik">
+    <header class="sayfa-basligi">
+      <div>
+        {% block ekmek %}{% endblock %}
+        <h1>{% block baslik %}{% endblock %}</h1>
+        <p class="alt">{% block altbaslik %}{% endblock %}</p>
+      </div>
+      <div class="eylemler">{% block eylemler %}{% endblock %}</div>
+    </header>
+
+    {% with mesajlar = get_flashed_messages(with_categories=true) %}
+    {% for tur, mesaj in mesajlar %}
+    <div class="alert alert-{{ tur }} alert-dismissible d-flex gap-2 align-items-start" role="alert">
+      <i class="bi {{ {'success': 'bi-check-circle-fill', 'danger': 'bi-exclamation-octagon-fill',
+                       'warning': 'bi-exclamation-triangle-fill'}.get(tur, 'bi-info-circle-fill') }}"></i>
+      <div>{{ mesaj }}</div>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+    {% endfor %}
+    {% endwith %}
+
+    {% block icerik %}{% endblock %}
+  </main>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/uygulama.js') }}"></script>
+{% block script %}{% endblock %}
+</body>
+</html>

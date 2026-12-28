@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% set sayfa_basligi = (v.tekil ~ ' Düzenle') if kimlik else ('Yeni ' ~ v.tekil) %}
+{% block title %}{{ sayfa_basligi }}{% endblock %}
+{% block ekmek %}<div class="ekmek"><a href="{{ url_for('varlik.liste', varlik=v.anahtar) }}">{{ v.baslik }}</a>{% if kimlik %} / <a href="{{ url_for('varlik.detay', varlik=v.anahtar, kimlik=kimlik) }}">{{ v.tekil }} #{{ kimlik }}</a>{% endif %}</div>{% endblock %}
+{% block baslik %}{{ sayfa_basligi }}{% endblock %}
+{% block altbaslik %}<span class="text-danger">*</span> işaretli alanlar zorunludur.{% endblock %}
+
+{% block icerik %}
+<form class="kart" method="post" novalidate autocomplete="off" style="max-width: 44rem">
+  {{ m.csrf() }}
+  {% for a in alanlar %}{{ m.alan_girdisi(a, degerler, hatalar) }}{% endfor %}
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ 'Değişiklikleri Kaydet' if kimlik else 'Kaydet' }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('varlik.detay', varlik=v.anahtar, kimlik=kimlik) if kimlik else url_for('varlik.liste', varlik=v.anahtar) }}">Vazgeç</a>
+  </div>
+</form>
+{% endblock %}

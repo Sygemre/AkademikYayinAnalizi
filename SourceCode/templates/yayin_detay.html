@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}{{ yayin.Baslik|truncate(60) }}{% endblock %}
+{% block ekmek %}<div class="ekmek"><a href="{{ url_for('yayinlar.liste') }}">Yayınlar</a> / Yayın #{{ yayin.YayinID }}</div>{% endblock %}
+{% block baslik %}{{ yayin.Baslik }}{% endblock %}
+{% block altbaslik %}{{ yayin.YayinTuru }} · {{ yayin.YayinTarihi|tarih }}{% if yayin.DergiAdi %} · {{ yayin.DergiAdi }}{% endif %}{% endblock %}
+{% block eylemler %}
+<a class="btn btn-primary" href="{{ url_for('yayinlar.duzenle', kimlik=yayin.YayinID) }}"><i class="bi bi-pencil"></i> Düzenle</a>
+<form method="post" action="{{ url_for('yayinlar.sil', kimlik=yayin.YayinID) }}"
+      data-onay="Bu yayın ve ona bağlı yazar, konu, anahtar kelime, açık erişim ve atıf kayıtları silinecek. Bu işlem geri alınamaz. Devam edilsin mi?">
+  {{ m.csrf() }}
+  <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Sil</button>
+</form>
+{% endblock %}
+
+{% block icerik %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <section class="kart">
+      <header><h2>Yayın bilgileri</h2></header>
+      <dl class="bilgi">
+        <dt>DOI</dt>
+        <dd>{% if yayin.DOI %}<a href="https://doi.org/{{ yayin.DOI }}" target="_blank" rel="noopener">{{ yayin.DOI }}</a>{% else %}–{% endif %}</dd>
+        <dt>Yayın tarihi</dt><dd>{{ yayin.YayinTarihi|tarih }}</dd>
+        <dt>Tür / Dil</dt><dd>{{ yayin.YayinTuru }} · {{ yayin.Dil or 'Belirtilmemiş' }}</dd>
+        <dt>Dergi</dt>
+        <dd>{% if yayin.DergiID %}<a href="{{ url_for('varlik.detay', varlik='dergiler', kimlik=yayin.DergiID) }}">{{ yayin.DergiAdi }}</a>{% else %}–{% endif %}
+            {% if yayin.YayinciAdi %}<span class="text-secondary"> · {{ yayin.YayinciAdi }}</span>{% endif %}</dd>
+        <dt>Alan</dt>
+        <dd>{% if yayin.AlanAdi %}{{ yayin.AnaAlanAdi }} › {{ yayin.AlanAdi }} › {{ yayin.AltAlanAdi }} › {{ yayin.KonuAdi }}{% else %}Birincil konu atanmamış{% endif %}</dd>
+        <dt>Erişim</dt><dd>{{ m.erisim_rozeti(yayin.ErisimTuru) }}</dd>
+        <dt>Atıf / Referans</dt><dd><strong>{{ yayin.AtifSayisi|sayi }}</strong> atıf · {{ yayin.ReferansSayisi|sayi }} referans</dd>
+        <dt>Veri kaynağı</dt><dd>{{ yayin.VeriKaynagi }}</dd>
+        <dt>Kayıt tarihi</dt><dd>{{ yayin.KayitTarihi|tarih(true) }}</dd>
+        <dt>Son güncelleme</dt><dd>{{ yayin.GuncellemeTarihi|tarih(true) if yayin.GuncellemeTarihi else 'Güncellenmedi' }}</dd>
+      </dl>
+    </section>
+
+    <section class="kart">
+      <header><div><h2>Yazarlar ({{ yazarlar|length }})</h2><p>Yayın ile yazar arasında çoka çok ilişki; her yazarın sırası benzersizdir.</p></div></header>
+      {% if yazarlar %}
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th class="sayi">Sıra</th><th>Yazar</th><th>Kurum</th><th><span class="visually-hidden">İşlem</span></th></tr></thead>
+          <tbody>
+            {% for z in yazarlar %}
+            <tr>
+              <td class="sayi">{{ z.YazarSirasi }}</td>
+              <td><a href="{{ url_for('varlik.detay', varlik='yazarlar', kimlik=z.YazarID) }}">{{ z.AdSoyad }}</a>
+                  {% if z.SorumluYazarMi %}<span class="rozet" title="Sorumlu yazar"><i class="bi bi-envelope"></i> Sorumlu</span>{% endif %}</td>
+              <td class="text-secondary small">{{ z.Kurumlar or '–' }}</td>
+              <td class="text-end">
+                <form method="post" action="{{ url_for('yayinlar.yazar_sil', kimlik=yayin.YayinID, yazar_id=z.YazarID) }}"
+                      data-onay="{{ z.AdSoyad }} bu yayından çıkarılsın mı? (Yazar kaydı silinmez.)">
+                  {{ m.csrf() }}
+                  <button class="btn btn-sm btn-outline-danger" type="submit" title="Yayından çıkar" aria-label="Yayından çıkar"><i class="bi bi-x-lg"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ m.bos_durum('Bu yayına henüz yazar eklenmemiş.', 'bi-people') }}
+      {% endif %}
+
+      <h3 class="mt-3">Yazar ekle</h3>
+      <form method="post" action="{{ url_for('yayinlar.yazar_ekle', kimlik=yayin.YayinID) }}" class="row g-2 align-items-end filtre-paneli" autocomplete="off">
+        {{ m.csrf() }}
+        <div class="col-md-4">
+          <label class="form-label" for="yazar-ara">Yazar</label>
+          <div class="ara" data-tur="yazar">
+            <input type="hidden" class="ara-deger" name="YazarID">
+            <input type="text" class="form-control ara-metin" id="yazar-ara" placeholder="Ad yazın ve seçin…">
+            <div class="ara-liste list-group"></div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="kurum-ara">Kurum (isteğe bağlı)</label>
+          <div class="ara" data-tur="kurum">
+            <input type="hidden" class="ara-deger" name="KurumID">
+            <input type="text" class="form-control ara-metin" id="kurum-ara" placeholder="Kurum adı yazın ve seçin…">
+            <div class="ara-liste list-group"></div>
+          </div>
+        </div>
+        <div class="col-4 col-md-1">
+          <label class="form-label" for="yazar-sira">Sıra</label>
+          <input class="form-control" type="number" id="yazar-sira" name="YazarSirasi" value="{{ sonraki_sira }}" min="1">
+        </div>
+        <div class="col-4 col-md-2">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="sorumlu" name="SorumluYazarMi" value="1">
+            <label class="form-check-label small" for="sorumlu">Sorumlu yazar</label>
+          </div>
+        </div>
+        <div class="col-4 col-md-1 d-grid"><button class="btn btn-primary" type="submit">Ekle</button></div>
+      </form>
+      <p class="form-text mb-0">Listede olmayan yazar için önce <a href="{{ url_for('varlik.yeni', varlik='yazarlar') }}">yeni yazar</a> ekleyin.</p>
+    </section>
+
+    <section class="kart">
+      <header><div><h2>Konular</h2><p>Konu › Alt alan › Alan sınıflaması; birincil konu yayının alanını belirler.</p></div></header>
+      {% if konular %}
+      <table class="table table-sm">
+        <thead><tr><th>Konu</th><th>Alt alan</th><th>Alan</th><th class="sayi">Skor</th></tr></thead>
+        <tbody>
+          {% for k in konular %}
+          <tr><td>{{ k.KonuAdi }} {% if k.BirincilMi %}<span class="rozet">Birincil</span>{% endif %}</td>
+              <td>{{ k.AltAlanAdi }}</td><td>{{ k.AlanAdi }}</td><td class="sayi">{{ k.Skor|sayi(2) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      {{ m.bos_durum('Konu atanmamış. Düzenle ekranından birincil konu seçebilirsiniz.', 'bi-diagram-3') }}
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="kart">
+      <header><div><h2>Açık erişim bilgisi</h2><p>Yayın başına en fazla bir kayıt (bire bir ilişki).</p></div></header>
+      <form method="post" action="{{ url_for('yayinlar.acik_erisim', kimlik=yayin.YayinID) }}" class="row g-2 filtre-paneli" autocomplete="off">
+        {{ m.csrf() }}
+        <div class="col-6">
+          <label class="form-label" for="ae-tur">Erişim türü</label>
+          <select class="form-select" id="ae-tur" name="ErisimTuru">
+            <option value="">Kapalı (kayıt yok)</option>
+            {% for t in erisim_turleri %}<option value="{{ t }}" {{ 'selected' if acik_erisim and acik_erisim.ErisimTuru == t }}>{{ t }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label" for="ae-ucret">Makale işlem ücreti (USD)</label>
+          <input class="form-control" type="text" id="ae-ucret" name="MakaleIslemUcretiUSD" inputmode="decimal"
+                 value="{{ acik_erisim.MakaleIslemUcretiUSD if acik_erisim and acik_erisim.MakaleIslemUcretiUSD is not none else '' }}">
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="ae-url">Erişim bağlantısı</label>
+          <input class="form-control" type="text" id="ae-url" name="ErisimURL" maxlength="500" value="{{ acik_erisim.ErisimURL or '' if acik_erisim else '' }}">
+        </div>
+        <div class="col-8">
+          <label class="form-label" for="ae-lisans">Lisans</label>
+          <input class="form-control" type="text" id="ae-lisans" name="Lisans" maxlength="50" placeholder="örn. cc-by" value="{{ acik_erisim.Lisans or '' if acik_erisim else '' }}">
+        </div>
+        <div class="col-4 d-grid align-items-end"><button class="btn btn-primary mt-auto" type="submit">Kaydet</button></div>
+      </form>
+    </section>
+
+    <section class="kart">
+      <header><div><h2>Anahtar kelimeler ({{ kelimeler|length }})</h2><p>Çoka çok ilişki</p></div></header>
+      <div class="kelimeler">
+        {% for k in kelimeler %}
+        <form method="post" action="{{ url_for('yayinlar.kelime_sil', kimlik=yayin.YayinID, kelime_id=k.AnahtarKelimeID) }}">
+          {{ m.csrf() }}
+          <span class="rozet"><a class="text-reset" href="{{ url_for('varlik.detay', varlik='anahtar-kelimeler', kimlik=k.AnahtarKelimeID) }}">{{ k.Kelime }}</a>
+            <button type="submit" title="Kaldır" aria-label="{{ k.Kelime }} kelimesini kaldır"><i class="bi bi-x"></i></button></span>
+        </form>
+        {% else %}
+        <span class="text-secondary small">Anahtar kelime yok.</span>
+        {% endfor %}
+      </div>
+      <form method="post" action="{{ url_for('yayinlar.kelime_ekle', kimlik=yayin.YayinID) }}" class="d-flex gap-2 mt-3" autocomplete="off">
+        {{ m.csrf() }}
+        <label class="visually-hidden" for="kelime">Yeni anahtar kelime</label>
+        <input class="form-control form-control-sm" type="text" id="kelime" name="Kelime" maxlength="100" placeholder="Yeni anahtar kelime">
+        <button class="btn btn-sm btn-primary" type="submit">Ekle</button>
+      </form>
+    </section>
+
+    <section class="kart grafik-karti">
+      <header>
+        <div><h2>Yıllara göre alınan atıf</h2><p>Bu yayının atıf zaman serisi</p></div>
+        {% if yillik_atif %}
+        <div class="btn-group yazdirma-gizle" role="group" aria-label="Görünüm">
+          <button type="button" class="btn btn-outline-secondary active" data-gorunum="grafik">Grafik</button>
+          <button type="button" class="btn btn-outline-secondary" data-gorunum="tablo">Tablo</button>
+        </div>
+        {% endif %}
+      </header>
+      <div class="grafik-govde">
+        {% if yillik_atif %}
+        <div class="grafik-alani" style="height: 180px"><canvas id="g-atif" role="img" aria-label="Yıllara göre alınan atıf sütun grafiği"></canvas></div>
+        {% else %}
+        {{ m.bos_durum('Yıllık atıf kaydı yok.', 'bi-bar-chart') }}
+        {% endif %}
+      </div>
+      <div class="tablo-alani d-none"></div>
+      <form method="post" action="{{ url_for('yayinlar.yillik_atif', kimlik=yayin.YayinID) }}" class="row g-2 align-items-end filtre-paneli mt-2" autocomplete="off">
+        {{ m.csrf() }}
+        <div class="col-4"><label class="form-label" for="ya-yil">Yıl</label>
+          <input class="form-control form-control-sm" type="number" id="ya-yil" name="Yil" min="1900" max="2100" value="{{ yayin.YayinYili }}"></div>
+        <div class="col-4"><label class="form-label" for="ya-adet">Atıf sayısı</label>
+          <input class="form-control form-control-sm" type="number" id="ya-adet" name="AtifSayisi" min="0" value="1"></div>
+        <div class="col-4 d-grid"><button class="btn btn-sm btn-primary" type="submit">Kaydet</button></div>
+      </form>
+      <p class="form-text mb-0">Var olan yıl güncellenir, yeni yıl eklenir; 0 girilirse o yılın kaydı silinir.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block script %}
+{% if yillik_atif %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/grafikler.js') }}"></script>
+<script>
+  (function () {
+    const veri = {{ yillik_atif|tojson }};
+    AYA.sutun("g-atif", veri.map((s) => s.Yil), veri.map((s) => s.AtifSayisi), "Atıf");
+    AYA.tablo(document.querySelector("#g-atif").closest(".grafik-karti").querySelector(".tablo-alani"),
+      ["Yıl", "Atıf sayısı"], veri.map((s) => [String(s.Yil), s.AtifSayisi]));
+  })();
+</script>
+{% endif %}
+{% endblock %}

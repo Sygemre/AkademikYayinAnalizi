@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}Yayınlar{% endblock %}
+{% block baslik %}Yayınlar{% endblock %}
+{% block altbaslik %}Yayınları arayın, birden çok ölçüte göre filtreleyin, sıralayın ve dışa aktarın.{% endblock %}
+{% block eylemler %}
+<a class="btn btn-primary" href="{{ url_for('yayinlar.yeni') }}"><i class="bi bi-plus-lg"></i> Yeni Yayın</a>
+<a class="btn btn-outline-secondary" href="{{ url_for('yayinlar.disa_aktar', **request.args.to_dict()) }}"><i class="bi bi-download"></i> CSV indir</a>
+{% endblock %}
+
+{% block icerik %}
+{% set gelismis = ['tur', 'dil', 'atif_min', 'atif_max', 'dergi', 'yazar', 'kurum', 'ulke', 'sehir'] %}
+{% set gelismis_acik = etkin.keys()|select('in', gelismis)|list|length > 0 %}
+<form class="kart filtre-paneli" method="get" action="{{ url_for('yayinlar.liste') }}" autocomplete="off">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-lg-4">
+      <label class="form-label" for="q">Başlık veya DOI içinde ara</label>
+      <input class="form-control" type="search" id="q" name="q" value="{{ etkin.get('q', '') }}" placeholder="örn. deprem, covid, 10.1016…">
+    </div>
+    <div class="col-6 col-lg-1">
+      <label class="form-label" for="yil_bas">Yıl (en az)</label>
+      <input class="form-control" type="number" id="yil_bas" name="yil_bas" value="{{ etkin.get('yil_bas', '') }}" min="1900" max="2100">
+    </div>
+    <div class="col-6 col-lg-1">
+      <label class="form-label" for="yil_bit">Yıl (en çok)</label>
+      <input class="form-control" type="number" id="yil_bit" name="yil_bit" value="{{ etkin.get('yil_bit', '') }}" min="1900" max="2100">
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label" for="alan">Alan</label>
+      <select class="form-select" id="alan" name="alan">
+        <option value="">Tümü</option>
+        {% for a in secenekler.alanlar %}<option value="{{ a.AlanID }}" {{ 'selected' if etkin.get('alan') == a.AlanID|string }}>{{ a.AlanAdi }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label" for="erisim">Erişim</label>
+      <select class="form-select" id="erisim" name="erisim">
+        <option value="">Tümü</option>
+        {% for e in secenekler.erisimler %}<option value="{{ e }}" {{ 'selected' if etkin.get('erisim') == e }}>{{ e }}{{ ' (tüm türler)' if e == 'Açık' }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-lg-2 d-flex gap-2">
+      <button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-funnel"></i> Filtrele</button>
+      <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#gelismis"
+              aria-expanded="{{ 'true' if gelismis_acik else 'false' }}" aria-controls="gelismis" title="Diğer filtreler"><i class="bi bi-sliders"></i></button>
+    </div>
+  </div>
+
+  <div class="collapse {{ 'show' if gelismis_acik }}" id="gelismis">
+    <div class="row g-2 align-items-end mt-1">
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="tur">Yayın türü</label>
+        <select class="form-select" id="tur" name="tur">
+          <option value="">Tümü</option>
+          {% for t in secenekler.turler %}<option value="{{ t.TurAdi }}" {{ 'selected' if etkin.get('tur') == t.TurAdi }}>{{ t.TurAdi }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="dil">Dil</label>
+        <select class="form-select" id="dil" name="dil">
+          <option value="">Tümü</option>
+          {% for d in secenekler.diller %}<option value="{{ d.DilAdi }}" {{ 'selected' if etkin.get('dil') == d.DilAdi }}>{{ d.DilAdi }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-1">
+        <label class="form-label" for="atif_min">Atıf (en az)</label>
+        <input class="form-control" type="number" id="atif_min" name="atif_min" value="{{ etkin.get('atif_min', '') }}" min="0">
+      </div>
+      <div class="col-6 col-lg-1">
+        <label class="form-label" for="atif_max">Atıf (en çok)</label>
+        <input class="form-control" type="number" id="atif_max" name="atif_max" value="{{ etkin.get('atif_max', '') }}" min="0">
+      </div>
+      <div class="col-6 col-lg-3">
+        <label class="form-label" for="dergi">Dergi adı</label>
+        <input class="form-control" type="text" id="dergi" name="dergi" value="{{ etkin.get('dergi', '') }}">
+      </div>
+      <div class="col-6 col-lg-3">
+        <label class="form-label" for="yazar">Yazar adı</label>
+        <input class="form-control" type="text" id="yazar" name="yazar" value="{{ etkin.get('yazar', '') }}">
+      </div>
+      <div class="col-6 col-lg-4">
+        <label class="form-label" for="kurum">Kurum adı</label>
+        <input class="form-control" type="text" id="kurum" name="kurum" value="{{ etkin.get('kurum', '') }}">
+      </div>
+      <div class="col-6 col-lg-3">
+        <label class="form-label" for="ulke">İş birliği yapılan ülke</label>
+        <select class="form-select" id="ulke" name="ulke">
+          <option value="">Tümü</option>
+          {% for u in secenekler.ulkeler %}<option value="{{ u.UlkeKodu }}" {{ 'selected' if etkin.get('ulke') == u.UlkeKodu }}>{{ u.UlkeAdi }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="sehir">Şehir</label>
+        <input class="form-control" type="text" id="sehir" name="sehir" value="{{ etkin.get('sehir', '') }}" placeholder="örn. Ankara">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="sira">Sıralama</label>
+        <select class="form-select" id="sira" name="sira">
+          {% for anahtar, tanim in siralamalar.items() %}<option value="{{ anahtar }}" {{ 'selected' if sira == anahtar }}>{{ tanim[1] }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-1">
+        <label class="form-label" for="yon">Yön</label>
+        <select class="form-select" id="yon" name="yon">
+          <option value="desc" {{ 'selected' if yon == 'desc' }}>Azalan</option>
+          <option value="asc" {{ 'selected' if yon == 'asc' }}>Artan</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  {% if etkin %}
+  <div class="etkin-filtreler mt-3">
+    <span class="text-secondary">{{ etkin|length }} filtre etkin:</span>
+    {% set adlar = {'q': 'Arama', 'yil_bas': 'Yıl ≥', 'yil_bit': 'Yıl ≤', 'alan': 'Alan', 'tur': 'Tür', 'dil': 'Dil',
+                    'erisim': 'Erişim', 'atif_min': 'Atıf ≥', 'atif_max': 'Atıf ≤', 'dergi': 'Dergi', 'yazar': 'Yazar',
+                    'kurum': 'Kurum', 'ulke': 'Ülke', 'sehir': 'Şehir'} %}
+    {% for ad, deger in etkin.items() %}
+    <a class="rozet" href="{{ bu_sayfa(**{ad: None, 'sayfa': None}) }}" title="Bu filtreyi kaldır">{{ adlar.get(ad, ad) }}{% if ad != 'alan' %} {{ deger }}{% endif %} <i class="bi bi-x"></i></a>
+    {% endfor %}
+    <a href="{{ url_for('yayinlar.liste') }}">Tümünü temizle</a>
+  </div>
+  {% endif %}
+</form>
+
+<div class="kart">
+  {% if satirlar %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          {{ m.sira_basligi('baslik', 'Başlık', sira, yon) }}
+          {{ m.sira_basligi('tarih', 'Yıl', sira, yon) }}
+          <th scope="col">Tür</th>
+          <th scope="col">Dergi</th>
+          <th scope="col">Alan</th>
+          <th scope="col">Erişim</th>
+          {{ m.sira_basligi('yazar', 'Yazar', sira, yon, true) }}
+          {{ m.sira_basligi('atif', 'Atıf', sira, yon, true) }}
+          <th scope="col" class="yazdirma-gizle"><span class="visually-hidden">İşlemler</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for y in satirlar %}
+        <tr>
+          <td class="baslik-hucre"><a href="{{ url_for('yayinlar.detay', kimlik=y.YayinID) }}">{{ y.Baslik|truncate(120) }}</a></td>
+          <td>{{ y.YayinYili }}</td>
+          <td>{{ y.YayinTuru }}</td>
+          <td class="text-secondary">{{ (y.DergiAdi or '–')|truncate(38) }}</td>
+          <td>{{ y.AlanAdi or '–' }}</td>
+          <td>{{ m.erisim_rozeti(y.ErisimTuru) }}</td>
+          <td class="sayi">{{ y.YazarSayisi }}</td>
+          <td class="sayi">{{ y.AtifSayisi|sayi }}</td>
+          <td class="text-end text-nowrap yazdirma-gizle">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('yayinlar.duzenle', kimlik=y.YayinID) }}" title="Düzenle" aria-label="Düzenle"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ m.sayfalama(s) }}
+  {% else %}
+  {{ m.bos_durum('Bu ölçütlere uyan yayın bulunamadı. Filtreleri gevşetmeyi veya temizlemeyi deneyin.', 'bi-search') }}
+  {% endif %}
+</div>
+{% endblock %}

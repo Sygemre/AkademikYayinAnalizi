@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}İş Kuralları{% endblock %}
+{% block baslik %}İş Kuralları{% endblock %}
+{% block altbaslik %}Sistemin uyguladığı {{ kurallar|length }} iş kuralı ve her birinin nasıl sağlandığı. “Canlı Dene” düğmesi kuralı çiğneyen gerçek bir SQL komutunu veritabanında çalıştırır ve yanıtı gösterir; deneme bir işlem (transaction) içinde yapılır ve her zaman geri alınır, veriler değişmez.{% endblock %}
+{% block eylemler %}
+<button class="btn btn-primary" type="button" id="hepsini-dene"><i class="bi bi-play-fill"></i> Tümünü Dene</button>
+{% endblock %}
+
+{% block icerik %}
+<div id="ozet" class="alert alert-info d-none" role="status"></div>
+
+{% for k in kurallar %}
+<section class="kart kural" data-no="{{ k.no }}" data-tur="{{ k.tur }}">
+  <div class="no">{{ k.no }}</div>
+  <div>
+    <h2>{{ k.baslik }}</h2>
+    <p>{{ k.aciklama }}</p>
+    <p class="small text-secondary mb-0"><i class="bi bi-gear"></i> Nasıl sağlanıyor: <strong class="fw-semibold">{{ k.mekanizma }}</strong></p>
+    {% if k.deneme %}<p class="small text-secondary mb-0"><i class="bi bi-lightning"></i> Deneme: {{ k.deneme }}</p>{% endif %}
+  </div>
+  <div class="dugme d-flex flex-column gap-2">
+    {% if k.tur != 'ekran' %}
+    <button class="btn btn-sm btn-outline-primary dene" type="button"><i class="bi bi-play-fill"></i> Canlı Dene</button>
+    {% endif %}
+    {% if k.ekran %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for(k.ekran[0]) }}">{{ k.ekran[1] }} <i class="bi bi-arrow-right"></i></a>
+    {% endif %}
+  </div>
+  <div class="sonuc d-none" aria-live="polite"></div>
+</section>
+{% endfor %}
+{% endblock %}
+
+{% block script %}
+<script>
+  (function () {
+    const csrf = document.querySelector('meta[name="csrf"]').content;
+
+    function yaz(kart, v) {
+      const kap = kart.querySelector(".sonuc");
+      kap.innerHTML = "";
+      kap.classList.remove("d-none");
+      kart.classList.toggle("dogrulandi", !!v.basarili);
+      kart.classList.toggle("basarisiz", !v.basarili);
+
+      const uyari = document.createElement("div");
+      uyari.className = "alert " + (v.basarili ? "alert-success" : "alert-danger");
+      const baslik = document.createElement("strong");
+      baslik.textContent = !v.basarili ? "Kural doğrulanamadı. "
+        : (v.engellendi ? "Veritabanı komutu reddetti. " : "Kural doğrulandı. ");
+      uyari.append(baslik, v.mesaj || "");
+      if (v.teknik) {
+        const teknik = document.createElement("div");
+        teknik.className = "teknik mt-1";
+        teknik.textContent = "SQL Server yanıtı: " + v.teknik;
+        uyari.appendChild(teknik);
+      }
+      (v.gozlemler || []).forEach((g) => {
+        const satir = document.createElement("div");
+        satir.className = "small mt-1";
+        satir.textContent = "• " + g;
+        uyari.appendChild(satir);
+      });
+      kap.appendChild(uyari);
+
+      if (v.sql) {
+        const etiket = document.createElement("div");
+        etiket.className = "small text-secondary mb-1";
+        etiket.textContent = "Çalıştırılan komut:";
+        const blok = document.createElement("div");
+        blok.className = "sql-blok";
+        const pre = document.createElement("pre");
+        pre.className = "sql";
+        pre.textContent = v.sql;
+        blok.appendChild(pre);
+        kap.append(etiket, blok);
+      }
+      const not = document.createElement("div");
+      not.className = "small text-secondary mt-1";
+      not.innerHTML = '<i class="bi bi-arrow-counterclockwise"></i> Deneme geri alındı (ROLLBACK); veritabanındaki veriler değişmedi.';
+      kap.appendChild(not);
+    }
+
+    function dene(kart) {
+      const dugme = kart.querySelector(".dene");
+      dugme.disabled = true;
+      return fetch(`/is-kurallari/${kart.dataset.no}/dene`, { method: "POST", headers: { "X-CSRF-Token": csrf } })
+        .then((y) => { if (!y.ok) throw new Error("Sunucu hatası (" + y.status + ")"); return y.json(); })
+        .then((v) => { yaz(kart, v); return v.basarili; })
+        .catch((h) => { yaz(kart, { basarili: false, mesaj: h.message }); return false; })
+        .finally(() => { dugme.disabled = false; });
+    }
+
+    document.querySelectorAll(".kural .dene").forEach((d) =>
+      d.addEventListener("click", () => dene(d.closest(".kural"))));
+
+    const hepsi = document.getElementById("hepsini-dene");
+    hepsi.addEventListener("click", async () => {
+      const kartlar = Array.from(document.querySelectorAll('.kural:not([data-tur="ekran"])'));
+      const ozet = document.getElementById("ozet");
+      hepsi.disabled = true;
+      let gecen = 0;
+      for (const kart of kartlar) if (await dene(kart)) gecen++;      // sırayla çalıştırılır
+      ozet.className = "alert " + (gecen === kartlar.length ? "alert-success" : "alert-danger");
+      ozet.textContent = `${kartlar.length} kuraldan ${gecen} tanesi canlı denemede doğrulandı. ` +
+        "Diğer kurallar ilgili ekranlardan gösterilir.";
+      hepsi.disabled = false;
+    });
+    // Adres #tumunu-dene ile bitiyorsa denemeler sayfa açılır açılmaz başlar (sunum ve ekran görüntüsü için)
+    if (location.hash === "#tumunu-dene") hepsi.click();
+  })();
+</script>
+{% endblock %}

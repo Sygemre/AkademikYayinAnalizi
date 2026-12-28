@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}SQL Sorgu Paneli{% endblock %}
+{% block baslik %}SQL Sorgulama ve Raporlama Paneli{% endblock %}
+{% block altbaslik %}Projede kullanılan {{ sorgular|length }} SELECT ve analiz sorgusu. Her sorgunun kodunu görebilir, parametre vererek çalıştırabilir ve sonucunu indirebilirsiniz. Sorgular yalnızca bu listeden çalıştırılır; değerler veritabanına parametre olarak gönderilir.{% endblock %}
+{% block eylemler %}
+<a class="btn btn-outline-primary" href="{{ url_for('sorgu.veri_degistirme') }}"><i class="bi bi-pencil-square"></i> INSERT / UPDATE / DELETE kodları</a>
+{% endblock %}
+
+{% block icerik %}
+<div class="kart filtre-paneli">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-4">
+      <label class="form-label" for="sorgu-ara">Sorgu ara</label>
+      <input class="form-control" type="search" id="sorgu-ara" placeholder="Ad, amaç veya teknik yazın… (örn. HAVING)">
+    </div>
+    <div class="col-lg-8">
+      <div class="form-label">Kategori</div>
+      <div class="d-flex flex-wrap gap-1" id="kategoriler">
+        <button type="button" class="rozet secili" data-kategori="">Tümü ({{ sorgular|length }})</button>
+        {% for k in kategoriler %}
+        <button type="button" class="rozet" data-kategori="{{ k }}">{{ k }} ({{ sorgular|selectattr('kategori', 'equalto', k)|list|length }})</button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <details class="mt-3">
+    <summary class="small text-secondary">Kullanılan SQL teknikleri ve kaç sorguda geçtikleri</summary>
+    <div class="d-flex flex-wrap gap-1 mt-2">
+      {% for teknik, adet in teknik_sayilari %}
+      <button type="button" class="rozet teknik" data-teknik="{{ teknik }}" title="Bu tekniği kullanan sorguları göster">{{ teknik }} · {{ adet }}</button>
+      {% endfor %}
+    </div>
+  </details>
+</div>
+
+<div class="kart">
+  <div class="table-responsive">
+    <table class="table table-hover" id="sorgu-tablosu">
+      <thead>
+        <tr><th class="sayi">No</th><th>Sorgu adı ve amacı</th><th>Kategori</th><th>Kullanılan SQL tekniği</th><th><span class="visually-hidden">İşlemler</span></th></tr>
+      </thead>
+      <tbody>
+        {% for s in sorgular %}
+        <tr data-kategori="{{ s.kategori }}" data-teknikler="{{ s.teknikler|join('|') }}">
+          <td class="sayi fw-semibold">{{ s.no }}</td>
+          <td style="min-width: 20rem"><a class="fw-semibold" href="{{ url_for('sorgu.detay', no=s.no) }}">{{ s.ad }}</a>
+              <div class="small text-secondary">{{ s.amac }}</div></td>
+          <td class="text-nowrap">{{ s.kategori }}</td>
+          <td><div class="d-flex flex-wrap gap-1">{% for t in s.teknikler %}<span class="rozet teknik">{{ t }}</span>{% endfor %}</div></td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('sorgu.detay', no=s.no) }}"><i class="bi bi-code-slash"></i> Kodu Gör</a>
+            <a class="btn btn-sm btn-primary" href="{{ url_for('sorgu.detay', no=s.no, calistir=1) }}"><i class="bi bi-play-fill"></i> Çalıştır</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div id="sorgu-bos" class="d-none">{{ m.bos_durum('Aramayla eşleşen sorgu yok.', 'bi-search') }}</div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+  (function () {
+    const ara = document.getElementById("sorgu-ara");
+    const satirlar = Array.from(document.querySelectorAll("#sorgu-tablosu tbody tr"));
+    let kategori = "", teknik = "";
+    const sade = (m) => m.toLocaleLowerCase("tr");
+    function suz() {
+      const q = sade(ara.value.trim());
+      let gorunen = 0;
+      satirlar.forEach((tr) => {
+        const uygun = (!kategori || tr.dataset.kategori === kategori) &&
+          (!teknik || tr.dataset.teknikler.split("|").includes(teknik)) &&
+          (!q || sade(tr.textContent).includes(q));
+        tr.classList.toggle("d-none", !uygun);
+        if (uygun) gorunen++;
+      });
+      document.getElementById("sorgu-bos").classList.toggle("d-none", gorunen > 0);
+    }
+    ara.addEventListener("input", suz);
+    document.getElementById("kategoriler").addEventListener("click", (olay) => {
+      const d = olay.target.closest("[data-kategori]");
+      if (!d) return;
+      kategori = d.dataset.kategori;
+      document.querySelectorAll("[data-kategori].rozet").forEach((x) => x.classList.toggle("secili", x === d));
+      suz();
+    });
+    document.querySelectorAll("button[data-teknik]").forEach((d) => d.addEventListener("click", () => {
+      teknik = teknik === d.dataset.teknik ? "" : d.dataset.teknik;
+      document.querySelectorAll("button[data-teknik]").forEach((x) => x.classList.toggle("secili", x.dataset.teknik === teknik));
+      suz();
+    }));
+  })();
+</script>
+{% endblock %}

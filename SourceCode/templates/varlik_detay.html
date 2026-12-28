@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}{{ kayit[v.ad_kolonu] }}{% endblock %}
+{% block ekmek %}<div class="ekmek"><a href="{{ url_for('varlik.liste', varlik=v.anahtar) }}">{{ v.baslik }}</a> / {{ v.tekil }} #{{ kimlik }}</div>{% endblock %}
+{% block baslik %}{{ kayit[v.ad_kolonu] }}{% endblock %}
+{% block altbaslik %}{{ v.tekil }} ayrıntısı ve bağlı kayıtlar{% endblock %}
+{% block eylemler %}
+{% if v.anahtar == 'kurumlar' %}
+<a class="btn btn-outline-primary" href="{{ url_for('rapor.kurum', kurum_id=kimlik) }}"><i class="bi bi-clipboard-data"></i> Kurum Karnesi</a>
+{% endif %}
+<a class="btn btn-primary" href="{{ url_for('varlik.duzenle', varlik=v.anahtar, kimlik=kimlik) }}"><i class="bi bi-pencil"></i> Düzenle</a>
+<form method="post" action="{{ url_for('varlik.sil', varlik=v.anahtar, kimlik=kimlik) }}"
+      data-onay="“{{ kayit[v.ad_kolonu] }}” kaydı silinsin mi? Bu işlem geri alınamaz.">
+  {{ m.csrf() }}
+  <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Sil</button>
+</form>
+{% endblock %}
+
+{% block icerik %}
+<section class="kart">
+  <header><h2>{{ v.tekil }} bilgileri</h2></header>
+  <dl class="bilgi">
+    {% for kolon, baslik, bicim in v.kolonlar %}
+    {% set d = kayit[kolon] %}
+    <dt>{{ baslik }}</dt>
+    <dd>{% if d is none %}–{% elif bicim == 'sayi' %}{{ d|sayi }}{% elif bicim == 'ondalik' %}{{ d|sayi(2) }}{% elif bicim == 'kod' %}<code>{{ d }}</code>{% else %}{{ d }}{% endif %}</dd>
+    {% endfor %}
+  </dl>
+</section>
+
+{% for bolum in v.iliskili %}
+<section class="kart">
+  <header><h2>{{ bolum.baslik }} <span class="text-secondary fw-normal">({{ bolum.satirlar|length }})</span></h2></header>
+  {% if bolum.satirlar %}
+  <div class="tablo-kaydir">
+    <table class="table table-sm table-hover">
+      <thead><tr>{% for kolon, baslik in bolum.kolonlar %}<th>{{ baslik }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for satir in bolum.satirlar %}
+        <tr>
+          {% for kolon, baslik in bolum.kolonlar %}
+          {% set d = satir[kolon] %}
+          {% if bolum.baglanti and kolon == bolum.baglanti[2] %}
+          <td class="baslik-hucre">
+            {% if bolum.baglanti|length > 3 %}
+            <a href="{{ url_for(bolum.baglanti[0], varlik=bolum.baglanti[3], kimlik=satir[bolum.baglanti[1]]) }}">{{ d }}</a>
+            {% else %}
+            <a href="{{ url_for(bolum.baglanti[0], kimlik=satir[bolum.baglanti[1]]) }}">{{ d }}</a>
+            {% endif %}
+          </td>
+          {% elif d is number and kolon != 'YayinYili' %}<td class="sayi">{{ d|hucre }}</td>
+          {% else %}<td>{{ d if d is not none else '–' }}</td>
+          {% endif %}
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ m.bos_durum('Bağlı kayıt yok.') }}
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

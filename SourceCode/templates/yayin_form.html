@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_makrolar.html" as m %}
+{% block title %}{{ 'Yayını Düzenle' if kimlik else 'Yeni Yayın' }}{% endblock %}
+{% block ekmek %}<div class="ekmek"><a href="{{ url_for('yayinlar.liste') }}">Yayınlar</a>{% if kimlik %} / <a href="{{ url_for('yayinlar.detay', kimlik=kimlik) }}">Yayın #{{ kimlik }}</a>{% endif %}</div>{% endblock %}
+{% block baslik %}{{ 'Yayını Düzenle' if kimlik else 'Yeni Yayın' }}{% endblock %}
+{% block altbaslik %}<span class="text-danger">*</span> işaretli alanlar zorunludur. Girilen değerler önce formda, sonra veritabanı kısıtlarıyla denetlenir.{% endblock %}
+
+{% block icerik %}
+<form class="kart" method="post" novalidate autocomplete="off" style="max-width: 56rem">
+  {{ m.csrf() }}
+  <div class="row">
+    {% for a in alanlar %}
+    <div class="{{ 'col-12' if a.ad == 'Baslik' else 'col-md-6' }}">{{ m.alan_girdisi(a, degerler, hatalar, ara_etiketleri) }}</div>
+    {% endfor %}
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{ 'Değişiklikleri Kaydet' if kimlik else 'Yayını Ekle' }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('yayinlar.detay', kimlik=kimlik) if kimlik else url_for('yayinlar.liste') }}">Vazgeç</a>
+  </div>
+  {% if not kimlik %}<p class="form-text mt-3 mb-0">Yazarlar, anahtar kelimeler ve açık erişim bilgisi yayın eklendikten sonra ayrıntı sayfasından girilir.</p>{% endif %}
+</form>
+{% endblock %}
