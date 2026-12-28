@@ -1,0 +1,19 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Yerel ayarlar - şifre içerebilir, depoya konmaz
+.env
+
+# Belge üreticilerinin ara dosyaları
+Project_Report.html
+ER_Diagram.html
+
+# Düzenleyici / işletim sistemi dosyaları
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+.DS_Store
