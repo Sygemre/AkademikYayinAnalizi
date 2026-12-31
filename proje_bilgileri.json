@@ -28,5 +28,5 @@
     }
   ],
   "ortak_gorevler": "Konu seçimi, veri kaynaklarının araştırılması, tasarım kararları ve son kontroller birlikte yapılmıştır.",
-  "yapay_zeka_notu": "Proje geliştirilirken, proje belgesinin 14. maddesinin izin verdiği ölçüde yapay zekâ desteğinden (Anthropic Claude) yararlanılmıştır. Tüm kodlar grup üyelerince incelenmiş, çalıştırılmış ve test edilmiştir."
+  "yapay_zeka_notu": "Proje geliştirilirken, proje belgesinin 14. maddesinin izin verdiği ölçüde metin düzenleme, hata tespiti işlemlerinde yapay zekâ desteğinden (Anthropic Claude) yararlanılmıştır."
 }
